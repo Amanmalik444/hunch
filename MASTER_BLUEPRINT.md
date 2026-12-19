@@ -64,7 +64,8 @@
 
 ### 3.2 Approved Tech Stack
 
-- **Package Manager & Monorepo:** `pnpm` workspaces.
+- **Local Runtime:** Node.js 24 LTS, pinned to `24.24.0` in [`.nvmrc`](./.nvmrc). Use `nvm use` from the repository root without changing the host default.
+- **Package Manager & Monorepo:** pnpm 10+ workspaces.
 - **Frontend (`apps/web`):** React 19, Vite, `@cloudflare/vite-plugin`, `@vitejs/plugin-react`, TypeScript (strict), Tailwind CSS v4 (`@tailwindcss/vite`), `motion` (`motion/react` with `LazyMotion` + `m`), `partysocket`, Zod.
 - **Backend (`apps/server`):** Cloudflare Workers + `partyserver` + SQLite Durable Objects (`wrangler.jsonc`).
   - `compatibility_date`: `"2026-02-24"` or later (ensures `storage.deleteAll()` also deletes alarms).
@@ -254,11 +255,12 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
   - [ ] Configure `.vscode/mcp.json` with `@playwright/mcp@latest`.
 - **0.2 Implement**
   - [ ] Initialize root `package.json`, strict `tsconfig.base.json` (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint + Prettier.
+  - [ ] Set root `package.json` engines to Node `>=24.0.0 <25.0.0` and pnpm `>=10.0.0`, and set `engine-strict=true` in the root `.npmrc`.
   - [ ] Configure `wrangler.jsonc` with `compatibility_date: "2026-02-24"` (or later), `compatibility_flags: ["nodejs_compat"]`, `durable_objects` binding (`RoomServer`), `migrations` (`new_sqlite_classes: ["RoomServer"]`), and static assets pointing to Vite build output.
   - [ ] Configure `apps/web/vite.config.ts` with `@cloudflare/vite-plugin`, `@vitejs/plugin-react`, and `@tailwindcss/vite`.
   - [ ] Implement minimal `RoomServer extends Server` (`partyserver`) with `static options = { hibernate: true }` and a `/api/health` + WebSocket ping-pong echo test.
   - [ ] Run `npx wrangler types` to generate typed `Env` bindings.
-  - [ ] Create `.github/workflows/ci.yml` running `pnpm typecheck`, `pnpm lint`, `npx wrangler types --check`, and `pnpm test`.
+  - [ ] Create `.github/workflows/ci.yml` with `actions/setup-node` using `node-version-file: '.nvmrc'` and run `pnpm typecheck`, `pnpm lint`, `npx wrangler types --check`, and `pnpm test`.
 - **0.3 Test & Review**
   - [ ] Configure Vitest + `@cloudflare/vitest-plugin` and pass a smoke Durable Object test.
   - [ ] Deploy to Cloudflare Workers Free tier (`npx wrangler deploy`) and verify HTTPS + WSS works on `*.workers.dev`.
