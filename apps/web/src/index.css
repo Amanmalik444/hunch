@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-felt: #12151c;
+  --color-panel: #1c212e;
+  --color-ivory: #fbf8f1;
+  --color-ink: #111827;
+  --color-text: #f8fafc;
+  --color-muted: #94a3b8;
+  --color-ok: #10b981;
+  --color-warn: #f59e0b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-felt);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+}

@@ -1,0 +1,32 @@
+{
+  "name": "mobile-web-party",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @mwp/web dev",
+    "build": "pnpm --filter @mwp/web build",
+    "deploy": "pnpm --filter @mwp/web run deploy",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r --if-present test",
+    "cf-typegen": "wrangler types apps/server/worker-configuration.d.ts",
+    "cf-typecheck": "wrangler types apps/server/worker-configuration.d.ts --check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "wrangler": "4.176.0"
+  }
+}

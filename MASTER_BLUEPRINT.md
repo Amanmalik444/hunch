@@ -26,7 +26,7 @@
 
 | Phase       | Milestone                                                                  | Status | Automated Gate                      | Human Ship Gate                      |
 | :---------- | :------------------------------------------------------------------------- | :----- | :---------------------------------- | :----------------------------------- |
-| **Phase 0** | Monorepo, Copilot Harness & $0 Cloudflare Pipeline                         | `[ ]`  | `[ ]` CI + Free Deploy              | `[ ]` 2-Phone Ping Test              |
+| **Phase 0** | Monorepo, Copilot Harness & $0 Cloudflare Pipeline                         | `[~]`  | `[ ]` CI + Free Deploy              | `[ ]` 2-Phone Ping Test              |
 | **Phase 1** | Pocket Tabletop UI Kit, Avatars, Sprites, Motion & Audio (`/dev/kit`)      | `[ ]`  | `[ ]` Unit + A11y + Build           | `[ ]` 60fps Android/iOS + Mute Test  |
 | **Phase 2** | Shared Room Shell (`PartyServer`), Reconnect & Mobile Survival Layer       | `[ ]`  | `[ ]` DO Eviction + Reconnect Tests | `[ ]` 5-Phone Lock/Switch Chaos Test |
 | **Phase 3** | **Game 1: Odd Wool** (Blacksheep / Imposter Word Hybrid)                   | `[ ]`  | `[ ]` Privacy + 5p Playwright E2E   | `[ ]` 3 Clean WhatsApp Call Nights   |
@@ -250,19 +250,19 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
 **Goal:** Establish a strict, fast TypeScript workspace deploying for $0 to Cloudflare Workers with automated CI.
 
 - **0.1 Plan & Config**
-  - [ ] Confirm pnpm workspace structure (`apps/web`, `apps/server`, `packages/core`, `packages/ui`, `packages/games/*`).
-  - [ ] Create path-scoped Copilot instruction files (`.github/instructions/engine.instructions.md`, `ui-motion.instructions.md`, `review.instructions.md`) and custom agents (`.github/agents/planner.agent.md`, `reviewer.agent.md`).
-  - [ ] Configure `.vscode/mcp.json` with `@playwright/mcp@latest`.
+  - [x] Confirm pnpm workspace structure (`apps/web`, `apps/server`, `packages/core`, `packages/ui`, `packages/games/*`).
+  - [x] Create path-scoped Copilot instruction files (`.github/instructions/engine.instructions.md`, `ui-motion.instructions.md`, `review.instructions.md`) and custom agents (`.github/agents/planner.agent.md`, `reviewer.agent.md`).
+  - [x] Configure `.vscode/mcp.json` with `@playwright/mcp@latest`.
 - **0.2 Implement**
-  - [ ] Initialize root `package.json`, strict `tsconfig.base.json` (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint + Prettier.
-  - [ ] Set root `package.json` engines to Node `>=24.0.0 <25.0.0` and pnpm `>=10.0.0`, and set `engine-strict=true` in the root `.npmrc`.
-  - [ ] Configure `wrangler.jsonc` with `compatibility_date: "2026-02-24"` (or later), `compatibility_flags: ["nodejs_compat"]`, `durable_objects` binding (`RoomServer`), `migrations` (`new_sqlite_classes: ["RoomServer"]`), and static assets pointing to Vite build output.
-  - [ ] Configure `apps/web/vite.config.ts` with `@cloudflare/vite-plugin`, `@vitejs/plugin-react`, and `@tailwindcss/vite`.
-  - [ ] Implement minimal `RoomServer extends Server` (`partyserver`) with `static options = { hibernate: true }` and a `/api/health` + WebSocket ping-pong echo test.
-  - [ ] Run `npx wrangler types` to generate typed `Env` bindings.
-  - [ ] Create `.github/workflows/ci.yml` with `actions/setup-node` using `node-version-file: '.nvmrc'` and run `pnpm typecheck`, `pnpm lint`, `npx wrangler types --check`, and `pnpm test`.
+  - [x] Initialize root `package.json`, strict `tsconfig.base.json` (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint + Prettier.
+  - [x] Set root `package.json` engines to Node `>=24.0.0 <25.0.0` and pnpm `>=10.0.0`, and set `engine-strict=true` in the root `.npmrc`.
+  - [x] Configure `wrangler.jsonc` with `compatibility_date: "2026-02-24"` (or later), `compatibility_flags: ["nodejs_compat"]`, `durable_objects` binding (`RoomServer`), `migrations` (`new_sqlite_classes: ["RoomServer"]`), and static assets pointing to Vite build output.
+  - [x] Configure `apps/web/vite.config.ts` with `@cloudflare/vite-plugin`, `@vitejs/plugin-react`, and `@tailwindcss/vite`.
+  - [x] Implement minimal `RoomServer extends Server` (`partyserver`) with `static options = { hibernate: true }` and a `/api/health` + WebSocket ping-pong echo test.
+  - [x] Run `npx wrangler types` to generate typed `Env` bindings.
+  - [x] Create `.github/workflows/ci.yml` with `actions/setup-node` using `node-version-file: '.nvmrc'` and run `pnpm typecheck`, `pnpm lint`, `npx wrangler types --check`, and `pnpm test`.
 - **0.3 Test & Review**
-  - [ ] Configure Vitest + `@cloudflare/vitest-plugin` and pass a smoke Durable Object test.
+  - [x] Configure Vitest + `@cloudflare/vitest-plugin` and pass a smoke Durable Object test.
   - [ ] Deploy to Cloudflare Workers Free tier (`npx wrangler deploy`) and verify HTTPS + WSS works on `*.workers.dev`.
 - **0.4 Phase 0 Ship Gate**
   - [ ] CI passes green on GitHub.
@@ -485,6 +485,8 @@ Every PR must pass ALL items below before merging:
 | 2026-12-19 | Selected **MacBook + `cloudflared` Quick Tunnel** for mid-sprint playtests                                            | Instant HTTPS/WSS testing on real friends' phones during WhatsApp calls without 24/7 home-server maintenance.             |
 | 2026-12-19 | Sequenced roadmap: **Odd Wool -> Hidden Mole -> Zero to Hundred -> Crownfall -> Mind Dial / Bluff Stack -> Advanced** | Maximizes 5-player WhatsApp voice-call joy while stacking one new reusable multiplayer primitive per game.                |
 | 2026-12-19 | Mandated **Pure TypeScript `GameModule` + Per-Socket Projection**                                                     | Guarantees zero secret leaks, deterministic Vitest testing, and instant portability away from Cloudflare if ever needed.  |
+| 2026-12-19 | Pinned **`@cloudflare/vite-plugin` 1.x** (1.72.3) instead of 2.x                                                  | 2.x stops reading `wrangler.jsonc` and requires `cloudflare.config.ts`; 1.x keeps one `wrangler.jsonc` shared by Vite, Vitest, `wrangler types`, and deploy. |
+| 2026-12-19 | Pinned **TypeScript 6.0.x** instead of 7.x                                                                            | `typescript-eslint` 8.76 supports TypeScript `<6.1.0`; revisit when it supports 7.x.                                      |
 
 ---
 
@@ -493,3 +495,4 @@ Every PR must pass ALL items below before merging:
 > **Format:** `YYYY-MM-DD | Phase X.Y | Completed: ... | Tests: ... | Next Step: ... | Blockers/Notes: ...`
 
 - `2026-12-19` | `Setup` | Completed: Created `MASTER_BLUEPRINT.md` and `.github/copilot-instructions.md` single source of truth. | Tests: N/A | Next Step: Begin **Phase 0.1** (Plan pnpm monorepo, Copilot instruction/agent files, and Cloudflare Workers `wrangler.jsonc` scaffold). | Blockers/Notes: None.
+- `2026-12-19` | `Phase 0.1–0.3` | Completed: pnpm workspace (`apps/web`, `apps/server`, `packages/core`, `packages/ui`, `packages/games/*`), Copilot path instructions + planner/reviewer agents + Playwright MCP, strict TS 6 / ESLint (no `any`, `Math.random` banned, pure-engine import guard) / Prettier, engines + `engine-strict`, `wrangler.jsonc` (SQLite DO `RoomServer`, assets SPA fallback), hibernating `RoomServer` ping/pong + presence with Zod validation, `/api/health`, generated `Env`, Vite + React 19 + Tailwind v4 ping page, CI workflow. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `wrangler types --check`, `pnpm test` (5 Workers-runtime smoke tests), `pnpm build`, `wrangler deploy --dry-run` all pass locally. | Next Step: Cloudflare login + `pnpm run deploy`, verify HTTPS/WSS on `mobile-web-party.<subdomain>.workers.dev`, confirm GitHub CI green. | Blockers/Notes: Needs free Cloudflare account. Deploy uses the Vite-generated `apps/web/dist/mobile_web_party/wrangler.json`.

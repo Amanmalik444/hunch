@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+*.log
+.DS_Store
+coverage/
+playwright-report/
+test-results/
+.vscode/*
+!.vscode/mcp.json
