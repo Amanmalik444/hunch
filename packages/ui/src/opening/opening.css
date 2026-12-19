@@ -1,0 +1,95 @@
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1rem, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 40%, var(--color-panel), var(--color-felt) 70%);
+}
+
+.opening-art {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+.opening-piece {
+  position: absolute;
+  transform: var(--end);
+}
+
+.opening[data-stage="waiting"][data-still="false"] .opening-piece {
+  animation: opening-drift 3s ease-in-out var(--delay) infinite alternate;
+}
+
+.opening[data-stage="gather"] .opening-piece {
+  animation: opening-gather 560ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+.opening-title {
+  font-size: var(--text-table-title);
+  font-weight: 700;
+  margin-bottom: clamp(1rem, 12dvh, 6rem);
+}
+
+.opening[data-stage="gather"] .opening-title {
+  opacity: 0;
+}
+
+.opening[data-stage="reveal"] .opening-title {
+  animation: opening-reveal 400ms ease-out both;
+}
+
+.opening[data-stage="leave"] {
+  animation: opening-leave 450ms ease-in both;
+}
+
+.opening[data-stage="leave"][data-still="true"] {
+  animation-duration: 300ms;
+}
+
+@keyframes opening-drift {
+  from {
+    transform: var(--start);
+  }
+  to {
+    transform: var(--start) translate(5px, -12px) rotate(6deg);
+  }
+}
+
+@keyframes opening-gather {
+  from {
+    transform: var(--from, var(--start));
+  }
+  to {
+    transform: var(--end);
+  }
+}
+
+@keyframes opening-reveal {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes opening-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion keeps the opacity-only exit fade but drops all movement. */
+@media (prefers-reduced-motion: reduce) {
+  .opening-title,
+  .opening-piece {
+    animation: none !important;
+  }
+}

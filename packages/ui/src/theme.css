@@ -1,0 +1,43 @@
+@theme {
+  --color-felt: #12151c;
+  --color-panel: #1c212e;
+  --color-ivory: #fbf8f1;
+  --color-ink: #111827;
+  --color-text: #f8fafc;
+  --color-muted: #94a3b8;
+  --color-ok: #10b981;
+  --color-warn: #f59e0b;
+  --color-wool-gold: #f59e0b;
+  --color-alert-coral: #ef4444;
+  --color-mole-crimson: #dc2626;
+  --color-order-cyan: #06b6d4;
+  --color-order-violet: #8b5cf6;
+  --color-order-rose: #f43f5e;
+  --color-crown-indigo: #4f46e5;
+  --color-crown-gold: #eab308;
+  --color-crown-crimson: #e11d48;
+  --color-dial-teal: #14b8a6;
+  --color-dial-orange: #f97316;
+  --spacing-touch: 3rem;
+  --text-table-title: 1.75rem;
+}
+
+.countdown-fill {
+  transform: scaleX(0);
+  animation: countdown-drain linear both;
+}
+
+@keyframes countdown-drain {
+  from {
+    transform: scaleX(var(--from));
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-fill {
+    animation-timing-function: steps(var(--steps), end);
+  }
+}

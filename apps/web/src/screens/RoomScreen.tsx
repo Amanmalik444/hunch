@@ -1,0 +1,293 @@
+import { PlayerProfile } from "@mwp/core";
+import type { JsonValue, RoomClientMessage, RoomSnapshot } from "@mwp/core";
+import { AvatarRing, MascotFrame } from "@mwp/ui";
+import { Suspense, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { ProfileFields } from "../components/ProfileFields.tsx";
+import { button, RoomFrame } from "../components/RoomFrame.tsx";
+import { StatusPill } from "../components/StatusPill.tsx";
+import { Toasts } from "../components/Toasts.tsx";
+import type { ToastItem } from "../components/Toasts.tsx";
+import { findGame } from "../games/catalog.ts";
+import { navigate } from "../lib/router.ts";
+import { useSound } from "../lib/sound.tsx";
+import { loadProfile, saveProfile } from "../lib/storage.ts";
+import { describeError, describeNotice } from "../lib/text.ts";
+import type { RoomError } from "../room/client.ts";
+import { useRoom } from "../room/useRoom.ts";
+import { useWakeLock } from "../room/useWakeLock.ts";
+import { Lobby } from "./Lobby.tsx";
+import { RoomMenu } from "./RoomMenu.tsx";
+
+function home() {
+  navigate("/");
+}
+
+function Notice({
+  code,
+  title,
+  body,
+  children,
+}: {
+  code: string;
+  title: string;
+  body: string;
+  children: ReactNode;
+}) {
+  return (
+    <RoomFrame code={code}>
+      <section className="grid flex-1 content-center justify-items-center gap-3 text-center">
+        <MascotFrame mood="thinking" />
+        <h1 className="text-xl font-bold">{title}</h1>
+        <p className="text-muted">{body}</p>
+      </section>
+      <div className="grid gap-2">{children}</div>
+    </RoomFrame>
+  );
+}
+
+function JoinCard({
+  code,
+  error,
+  onJoin,
+}: {
+  code: string;
+  error: RoomError | null;
+  onJoin: (profile: PlayerProfile) => void;
+}) {
+  const sound = useSound();
+  const [profile, setProfile] = useState<PlayerProfile>(
+    () => loadProfile() ?? { nickname: "", avatarSeed: crypto.randomUUID() },
+  );
+  const parsed = PlayerProfile.safeParse(profile);
+  return (
+    <RoomFrame code={code}>
+      <section className="grid gap-4 rounded-2xl border border-white/10 bg-panel p-4">
+        <h1 className="text-xl font-bold">Join the table</h1>
+        <ProfileFields profile={profile} onChange={setProfile} />
+      </section>
+      <div className="mt-auto grid gap-2">
+        <p role="alert" className="min-h-5 text-center text-sm text-alert-coral">
+          {error && describeError(error.reason, error.detail)}
+        </p>
+        <button
+          type="button"
+          className={button.primary}
+          disabled={!parsed.success}
+          onClick={() => {
+            if (!parsed.success) return;
+            sound.unlock();
+            void sound.play("tap");
+            saveProfile(parsed.data);
+            onJoin(parsed.data);
+          }}
+        >
+          Join room
+        </button>
+        <button type="button" className={button.quiet} onClick={home}>
+          Back home
+        </button>
+      </div>
+    </RoomFrame>
+  );
+}
+
+function Spectating({ snapshot }: { snapshot: RoomSnapshot }) {
+  const players = snapshot.players
+    .filter((player) => player.inGame)
+    .map((player) => ({
+      id: player.playerId,
+      name: player.nickname,
+      avatarSeed: player.avatarSeed,
+      connected: player.connected,
+    }));
+  return (
+    <section className="grid flex-1 content-center gap-4 text-center">
+      <h1 className="text-xl font-bold">Game in progress</h1>
+      <p className="text-muted">You're in the next round. Hang tight.</p>
+      <AvatarRing players={players} />
+    </section>
+  );
+}
+
+function GameArea({
+  snapshot,
+  clockOffsetMs,
+  act,
+}: {
+  snapshot: RoomSnapshot;
+  clockOffsetMs: number;
+  act: (action: JsonValue) => void;
+}) {
+  const game = snapshot.game;
+  if (!game) return null;
+  const entry = findGame(game.id);
+  if (!entry) {
+    return (
+      <section className="grid flex-1 content-center justify-items-center gap-3 text-center">
+        <h1 className="text-xl font-bold">Update needed</h1>
+        <p className="text-muted">This game is newer than your app.</p>
+        <button
+          type="button"
+          className={button.primary}
+          onClick={() => {
+            location.reload();
+          }}
+        >
+          Reload
+        </button>
+      </section>
+    );
+  }
+  if (!game.players.includes(snapshot.selfId)) return <Spectating snapshot={snapshot} />;
+  const { Stage } = entry;
+  return (
+    <Suspense fallback={<p className="grid flex-1 place-items-center text-muted">Loading…</p>}>
+      <Stage
+        snapshot={snapshot}
+        game={game}
+        isHost={snapshot.hostId === snapshot.selfId}
+        clockOffsetMs={clockOffsetMs}
+        act={act}
+      />
+    </Suspense>
+  );
+}
+
+export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean }) {
+  const [state, client] = useRoom(code);
+  const [menu, setMenu] = useState(false);
+  const [offlineTap, setOfflineTap] = useState(0);
+  const { snapshot, status, ended, seat, error, notice } = state;
+  useWakeLock(snapshot?.game !== null && snapshot?.game !== undefined && !snapshot.game.over);
+
+  const autoJoined = useRef(false);
+  useEffect(() => {
+    if (!autoJoin || autoJoined.current || seat !== "needs_join" || ended !== null) return;
+    const profile = loadProfile();
+    if (!profile) return;
+    autoJoined.current = true;
+    client.join(profile);
+  }, [autoJoin, seat, ended, client]);
+
+  function send(message: RoomClientMessage) {
+    if (!client.send(message)) setOfflineTap((count) => count + 1);
+  }
+
+  if (ended === "room_gone") {
+    return (
+      <Notice code={code} title="This room has closed" body="Start a new room from home.">
+        <button type="button" className={button.primary} onClick={home}>
+          Back home
+        </button>
+      </Notice>
+    );
+  }
+  if (ended === "replaced") {
+    return (
+      <Notice code={code} title="Open somewhere else" body="This seat is in use in another tab.">
+        <button
+          type="button"
+          className={button.primary}
+          onClick={() => {
+            client.retry();
+          }}
+        >
+          Use this tab
+        </button>
+        <button type="button" className={button.quiet} onClick={home}>
+          Back home
+        </button>
+      </Notice>
+    );
+  }
+  if (ended === "kicked" || ended === "left") {
+    return (
+      <Notice
+        code={code}
+        title={ended === "kicked" ? "The host removed you" : "You left the room"}
+        body="You can join again any time."
+      >
+        <button
+          type="button"
+          className={button.primary}
+          onClick={() => {
+            client.retry();
+          }}
+        >
+          Join again
+        </button>
+        <button type="button" className={button.quiet} onClick={home}>
+          Back home
+        </button>
+      </Notice>
+    );
+  }
+  if (seat === "needs_join") {
+    return (
+      <JoinCard
+        code={code}
+        error={error}
+        onJoin={(profile) => {
+          client.join(profile);
+        }}
+      />
+    );
+  }
+  if (!snapshot) {
+    return (
+      <RoomFrame code={code}>
+        <p role="status" className="grid flex-1 place-items-center text-muted">
+          {status === "reconnecting" ? "Reconnecting…" : "Connecting…"}
+        </p>
+        <button type="button" className={button.quiet} onClick={home}>
+          Back home
+        </button>
+      </RoomFrame>
+    );
+  }
+
+  const self = snapshot.players.find((player) => player.playerId === snapshot.selfId);
+  const toasts: ToastItem[] = [];
+  if (notice)
+    toasts.push({ key: `n${notice.seq}`, text: describeNotice(notice, self?.nickname ?? null) });
+  if (error) toasts.push({ key: `e${error.id}`, text: describeError(error.reason, error.detail) });
+  if (offlineTap > 0) {
+    toasts.push({ key: `o${offlineTap}`, text: "You're offline. Try again in a moment." });
+  }
+  const openMenu = () => {
+    setMenu(true);
+  };
+
+  return (
+    <>
+      {snapshot.game ? (
+        <RoomFrame code={code} onMenu={openMenu}>
+          <GameArea
+            snapshot={snapshot}
+            clockOffsetMs={state.clockOffsetMs}
+            act={(action) => {
+              send({ type: "GAME_ACTION", action });
+            }}
+          />
+        </RoomFrame>
+      ) : (
+        <Lobby snapshot={snapshot} send={send} onMenu={openMenu} />
+      )}
+      <RoomMenu
+        open={menu}
+        snapshot={snapshot}
+        send={send}
+        onClose={() => {
+          setMenu(false);
+        }}
+        onLeave={() => {
+          client.leave();
+          home();
+        }}
+      />
+      <Toasts items={toasts} />
+      <StatusPill visible={status !== "online"} />
+    </>
+  );
+}

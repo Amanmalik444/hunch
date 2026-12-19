@@ -1,0 +1,5 @@
+Board Game Icons 1.0 by Kenney (https://kenney.nl/assets/board-game-icons)
+Creative Commons Zero (CC0): https://creativecommons.org/publicdomain/zero/1.0/
+
+dice.png and pawn.png are unmodified 64px sprites sourced from this pinned mirror:
+https://github.com/vr-voyage/stable_diffusion_image_viewer/tree/2133179b18adf6c3307b9fcb0fdfbdd3bcfd93be/Icons/Kenney/kenney_boardgameicons

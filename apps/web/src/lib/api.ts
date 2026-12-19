@@ -1,0 +1,28 @@
+import { RoomCode } from "@mwp/core";
+import type { PlayerProfile } from "@mwp/core";
+import { z } from "zod";
+import { seatStore } from "./storage.ts";
+
+const Created = z.object({ code: RoomCode });
+
+export class CreateRoomError extends Error {}
+
+/** Creates a room with this player as host and stores their seat for the reclaim on connect. */
+export async function createRoom(profile: PlayerProfile): Promise<string> {
+  const seat = { playerId: crypto.randomUUID(), sessionToken: crypto.randomUUID() };
+  let response: Response;
+  try {
+    response = await fetch("/api/rooms", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...profile, ...seat }),
+    });
+  } catch {
+    throw new CreateRoomError("Couldn't reach the server. Check your connection.");
+  }
+  if (response.status === 503) throw new CreateRoomError("All room codes are busy. Try again.");
+  const parsed = Created.safeParse(response.ok ? await response.json() : null);
+  if (!parsed.success) throw new CreateRoomError("Couldn't create a room. Try again.");
+  seatStore.save(parsed.data.code, { ...seat, joined: true });
+  return parsed.data.code;
+}
