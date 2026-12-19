@@ -26,7 +26,7 @@
 
 | Phase       | Milestone                                                                  | Status | Automated Gate                      | Human Ship Gate                      |
 | :---------- | :------------------------------------------------------------------------- | :----- | :---------------------------------- | :----------------------------------- |
-| **Phase 0** | Monorepo, Copilot Harness & $0 Cloudflare Pipeline                         | `[~]`  | `[ ]` CI + Free Deploy              | `[ ]` 2-Phone Ping Test              |
+| **Phase 0** | Monorepo, Copilot Harness & $0 Cloudflare Pipeline                         | `[~]`  | `[x]` CI + Free Deploy              | `[ ]` 2-Phone Ping Test              |
 | **Phase 1** | Pocket Tabletop UI Kit, Avatars, Sprites, Motion & Audio (`/dev/kit`)      | `[ ]`  | `[ ]` Unit + A11y + Build           | `[ ]` 60fps Android/iOS + Mute Test  |
 | **Phase 2** | Shared Room Shell (`PartyServer`), Reconnect & Mobile Survival Layer       | `[ ]`  | `[ ]` DO Eviction + Reconnect Tests | `[ ]` 5-Phone Lock/Switch Chaos Test |
 | **Phase 3** | **Game 1: Odd Wool** (Blacksheep / Imposter Word Hybrid)                   | `[ ]`  | `[ ]` Privacy + 5p Playwright E2E   | `[ ]` 3 Clean WhatsApp Call Nights   |
@@ -263,9 +263,9 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
   - [x] Create `.github/workflows/ci.yml` with `actions/setup-node` using `node-version-file: '.nvmrc'` and run `pnpm typecheck`, `pnpm lint`, `npx wrangler types --check`, and `pnpm test`.
 - **0.3 Test & Review**
   - [x] Configure Vitest + `@cloudflare/vitest-plugin` and pass a smoke Durable Object test.
-  - [ ] Deploy to Cloudflare Workers Free tier (`npx wrangler deploy`) and verify HTTPS + WSS works on `*.workers.dev`.
+  - [x] Deploy to Cloudflare Workers Free tier (`npx wrangler deploy`) and verify HTTPS + WSS works on `*.workers.dev`.
 - **0.4 Phase 0 Ship Gate**
-  - [ ] CI passes green on GitHub.
+  - [x] CI passes green on GitHub.
   - [ ] `(HUMAN GATE)` Two real phones (iOS + Android) connect to the live `$0` `*.workers.dev` ping room simultaneously.
 
 ---
@@ -496,3 +496,4 @@ Every PR must pass ALL items below before merging:
 
 - `2026-12-19` | `Setup` | Completed: Created `MASTER_BLUEPRINT.md` and `.github/copilot-instructions.md` single source of truth. | Tests: N/A | Next Step: Begin **Phase 0.1** (Plan pnpm monorepo, Copilot instruction/agent files, and Cloudflare Workers `wrangler.jsonc` scaffold). | Blockers/Notes: None.
 - `2026-12-19` | `Phase 0.1–0.3` | Completed: pnpm workspace (`apps/web`, `apps/server`, `packages/core`, `packages/ui`, `packages/games/*`), Copilot path instructions + planner/reviewer agents + Playwright MCP, strict TS 6 / ESLint (no `any`, `Math.random` banned, pure-engine import guard) / Prettier, engines + `engine-strict`, `wrangler.jsonc` (SQLite DO `RoomServer`, assets SPA fallback), hibernating `RoomServer` ping/pong + presence with Zod validation, `/api/health`, generated `Env`, Vite + React 19 + Tailwind v4 ping page, CI workflow. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `wrangler types --check`, `pnpm test` (5 Workers-runtime smoke tests), `pnpm build`, `wrangler deploy --dry-run` all pass locally. | Next Step: Cloudflare login + `pnpm run deploy`, verify HTTPS/WSS on `mobile-web-party.<subdomain>.workers.dev`, confirm GitHub CI green. | Blockers/Notes: Needs free Cloudflare account. Deploy uses the Vite-generated `apps/web/dist/mobile_web_party/wrangler.json`.
+- `2026-12-19` | `Phase 0.3–0.4` | Completed: registered `mercer-party` workers.dev subdomain, deployed to https://mobile-web-party.mercer-party.workers.dev (version `dbb4d589`), CI green on GitHub (`amanm16/mobile-web-party`, actions on Node 24 majors). | Tests: live `/api/health` 200, `/` and `/r/ABCD` 200 (SPA), `/api/nope` 404, WSS 2-socket presence, PING→PONG (~150 ms), invalid payload → `ERROR` without close. | Next Step: `(HUMAN GATE)` open the URL on one iPhone + one Android at the same time; both should show `Devices in room: 2` and a round-trip time after tapping Ping. Then mark Phase 0 `[x]` and plan Phase 1. | Blockers/Notes: Redeploy with `pnpm run deploy` (uses existing Wrangler OAuth login).
