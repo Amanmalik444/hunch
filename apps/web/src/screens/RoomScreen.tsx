@@ -63,7 +63,7 @@ function JoinCard({
   return (
     <RoomFrame code={code}>
       <section className="grid gap-4 rounded-2xl border border-white/10 bg-panel p-4">
-        <h1 className="text-xl font-bold">Join the table</h1>
+        <h1 className="text-center text-xl font-bold">Join the table</h1>
         <ProfileFields profile={profile} onChange={setProfile} />
       </section>
       <div className="mt-auto grid gap-2">

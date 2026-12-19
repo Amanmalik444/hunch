@@ -13,3 +13,9 @@ body {
   color: var(--color-text);
   -webkit-tap-highlight-color: transparent;
 }
+
+@keyframes card-bob {
+  to {
+    transform: translateY(-5px);
+  }
+}
