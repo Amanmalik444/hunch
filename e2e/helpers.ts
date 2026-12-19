@@ -22,8 +22,15 @@ export function recordFrames(page: Page, frames: string[], sent?: string[]): voi
 /** Opens the app and taps through the opening, which every new tab shows. */
 export async function open(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
-  await page.getByRole("button", { name: "Deal Me In" }).click();
-  await expect(page.getByRole("region", { name: "Islamic Dessert opening" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Tap to dig into the Islamic Dessert 🥧" }),
+  ).toBeVisible();
+  await page.getByRole("region", { name: "Tap to dig into the Islamic Dessert 🥧" }).click({
+    position: { x: 4, y: 4 },
+  });
+  await expect(
+    page.getByRole("region", { name: "Tap to dig into the Islamic Dessert 🥧" }),
+  ).toBeHidden();
 }
 
 export async function newPlayer(browser: Browser): Promise<Player> {

@@ -9,6 +9,27 @@
   background: radial-gradient(ellipse at 50% 40%, var(--color-panel), var(--color-felt) 70%);
 }
 
+.opening-trigger {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  min-height: 100%;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+
+.opening-trigger:focus-visible {
+  outline: none;
+}
+
+.opening:has(.opening-trigger:focus-visible) .opening-title {
+  text-decoration: underline;
+  text-decoration-color: var(--color-warn);
+  text-underline-offset: 0.3em;
+}
+
 .opening-art {
   position: relative;
   display: grid;
@@ -30,8 +51,12 @@
 }
 
 .opening-title {
+  width: 100%;
+  max-width: 32rem;
   font-size: var(--text-table-title);
   font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
   margin-bottom: clamp(1rem, 12dvh, 6rem);
 }
 

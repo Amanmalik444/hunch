@@ -16,6 +16,8 @@ const pieces = [
   [-33, 84, 11, 0, 62, 0],
 ] as const;
 
+const openingPrompt = "Tap to dig into the Islamic Dessert 🥧";
+
 function Piece({ index }: { index: number }) {
   if (index < 5) {
     return (
@@ -114,12 +116,7 @@ export function Opening({
   }
 
   return (
-    <section
-      className="opening"
-      data-stage={stage}
-      data-still={still}
-      aria-label="Islamic Dessert opening"
-    >
+    <section className="opening" data-stage={stage} data-still={still} aria-label={openingPrompt}>
       <div ref={art} className="opening-art" aria-hidden="true">
         {pieces.map(([x, y, rotation, endX, endY, endRotation], index) => (
           <div
@@ -137,14 +134,15 @@ export function Opening({
           </div>
         ))}
       </div>
-      <h1 className="opening-title">Islamic Dessert</h1>
+      <h1 className="opening-title">{openingPrompt}</h1>
       <button
         ref={trigger}
         type="button"
         onClick={start}
-        className="min-h-14 w-full max-w-96 shrink-0 rounded-xl bg-ivory font-bold text-ink"
+        className="opening-trigger"
+        aria-label={stage === "waiting" ? openingPrompt : "Skip opening"}
       >
-        {stage === "waiting" ? "Deal Me In" : "Skip opening"}
+        <span className="sr-only">{stage === "waiting" ? openingPrompt : "Skip opening"}</span>
       </button>
     </section>
   );

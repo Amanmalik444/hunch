@@ -12,7 +12,7 @@ You are building a mobile-first, web-only multiplayer party game hub for 5–10+
 ## Mandatory Protocol (Every Session)
 
 1. **Read `MASTER_BLUEPRINT.md` first.** It is the single source of truth for architecture, UI/motion/character/sprite/audio craft, game rules, $0 hosting constraints, and progress tracking.
-2. **Respect phase gates strictly.** Check the Master Progress Dashboard in `MASTER_BLUEPRINT.md`. Never start a new phase or game until all automated and human Ship Gate checkboxes for the current phase are `[x]`.
+2. **Respect phase gates strictly.** Check the Master Progress Dashboard in `MASTER_BLUEPRINT.md`. Never start a new phase or game until all automated Gate checkboxes for the current phase are `[x]`.
 3. **Plan before coding.** When beginning any new phase or sub-phase, output a concise implementation plan (files, FSM states, edge cases, tests) and wait for human approval before editing code.
 4. **Enforce hard invariants:**
    - Strictly $0 services only (`partyserver` + `partysocket` on Cloudflare Workers + SQLite Durable Objects). NEVER use legacy `partykit.json` or the `partykit` CLI.

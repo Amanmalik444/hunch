@@ -52,7 +52,9 @@ test("the opening plays once per tab and the sound choice sticks", async ({ page
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Deal Me In" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Tap to dig into the Islamic Dessert 🥧" }),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute(
     "aria-pressed",
     "false",
