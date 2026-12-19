@@ -72,8 +72,8 @@ async function waitForPeek(players: readonly Player[]): Promise<void> {
     .toBe(true);
 }
 
-async function inspectCard(player: Player): Promise<void> {
-  const card = player.page.getByRole("button", { name: "Hold to peek" });
+async function inspectCard(player: Player, name = "Hold to peek"): Promise<void> {
+  const card = player.page.getByRole("button", { name });
   await card.hover();
   await player.page.mouse.down();
   await expect(player.page.getByRole("button", { name: "Release to hide" })).toBeVisible();
@@ -81,6 +81,10 @@ async function inspectCard(player: Player): Promise<void> {
 
 async function releaseCard(player: Player): Promise<void> {
   await player.page.mouse.up();
+}
+
+function passClue(player: Player) {
+  return player.page.getByRole("button", { name: /^(Pass the clue|Finish clues)$/ });
 }
 
 async function clueActor(
@@ -93,7 +97,7 @@ async function clueActor(
   await expect
     .poll(() => latest(actor)?.view.phase === "clues" && latest(actor)?.view.turn === turn)
     .toBe(true);
-  await expect(actor.page.getByRole("button", { name: "Done giving clue" })).toBeVisible();
+  await expect(passClue(actor)).toBeInViewport();
   return actor;
 }
 
@@ -220,8 +224,18 @@ for (const mode of ["grid", "close", "blind"] as const) {
         await releaseCard(privatePeek);
       }
 
-      for (const player of players) {
-        if (player === privatePeek) continue;
+      const unchecked = players.filter((player) => player !== privatePeek);
+      for (const player of unchecked) {
+        if (mode === "close" && player === unchecked.at(-1)) {
+          const word = latest(player)?.view.me.word;
+          if (!word) throw new Error("The last player's word was missing");
+          await inspectCard(player);
+          await expect(player.page.getByText(word, { exact: true })).toBeInViewport();
+          await expect(player.page.getByText("4/5 cards checked")).toBeVisible();
+          await expect(player.page.getByRole("heading", { name: "Secret peek" })).toBeVisible();
+          await releaseCard(player);
+          continue;
+        }
         await player.page.getByRole("button", { name: "Hold to peek" }).click();
       }
       await Promise.all(
@@ -232,11 +246,36 @@ for (const mode of ["grid", "close", "blind"] as const) {
 
       const gameOrder = latest(host)?.view.order;
       if (!gameOrder) throw new Error("Clue order was missing");
+      if (mode === "close") {
+        const next = players.find((player) => latest(player)?.selfId === gameOrder[1]);
+        if (!next) throw new Error("The next clue page was missing");
+        const word = latest(privatePeek)?.view.me.word;
+        if (!word) throw new Error("The spy's word was missing");
+        await expect(
+          next.page.getByRole("status").filter({ hasText: "You’re next" }),
+        ).toBeVisible();
+        await expect(passClue(next)).toHaveCount(0);
+        await expect(privatePeek.page.getByText(word, { exact: true })).toHaveCount(0);
+        await inspectCard(privatePeek, "Hold to re-peek");
+        await expect(privatePeek.page.getByText(word, { exact: true })).toBeInViewport();
+        await expect(privatePeek.page.getByText("Your word", { exact: true })).toBeVisible();
+        await releaseCard(privatePeek);
+        await expect(privatePeek.page.getByText(word, { exact: true })).toHaveCount(0);
+
+        await privatePeek.page.reload();
+        await expect(privatePeek.page.getByRole("heading", { name: "Clue round" })).toBeVisible();
+        await expect(privatePeek.page.getByText(word, { exact: true })).toHaveCount(0);
+        await privatePeek.page.getByRole("button", { name: "Hold to re-peek" }).press("Enter");
+        await expect(privatePeek.page.getByText(word, { exact: true })).toBeVisible();
+        await privatePeek.page.keyboard.press("Escape");
+        await expect(privatePeek.page.getByText(word, { exact: true })).toHaveCount(0);
+      }
       for (let turn = 0; turn < gameOrder.length; turn++) {
         const speakerId = gameOrder[turn];
         if (!speakerId) throw new Error("Clue speaker was missing from the order");
         const actor = await clueActor(players, speakerId, turn);
-        await actor.page.getByRole("button", { name: "Done giving clue" }).click();
+        await expect(actor.page.getByText("You’re up", { exact: true })).toBeVisible();
+        await passClue(actor).click();
         await expect
           .poll(() =>
             players.some((player) => {
@@ -248,7 +287,7 @@ for (const mode of ["grid", "close", "blind"] as const) {
       }
       await Promise.all(
         players.map((player) =>
-          expect(player.page.getByRole("heading", { name: "Make your pick" })).toBeVisible(),
+          expect(player.page.getByRole("heading", { name: "Make your case" })).toBeVisible(),
         ),
       );
 
@@ -277,6 +316,10 @@ for (const mode of ["grid", "close", "blind"] as const) {
           expect(player.page.getByRole("heading", { name: "Round reveal" })).toBeVisible(),
         ),
       );
+      await expect(
+        host.page.getByRole("list", { name: "Final scores", includeHidden: true }),
+      ).toBeHidden();
+      await host.page.getByText("Votes & scores", { exact: true }).click();
       await expect(host.page.getByRole("list", { name: "Final scores" })).toBeVisible();
       await host.page.getByRole("button", { name: "Play again" }).click();
       await Promise.all(
@@ -336,13 +379,23 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
     );
     const gameOrder = latest(host)?.view.order;
     if (!gameOrder) throw new Error("Clue order was missing");
+    const sheep = players.map(latest).find((projection) => projection?.view.me.role === "sheep");
+    const sheepPage = players.find((player) => latest(player)?.selfId === sheep?.selfId);
+    if (!sheep || !sheepPage) throw new Error("Black Sheep projection was missing");
+    await inspectCard(sheepPage, "Hold to re-peek");
+    await expect(sheepPage.page.getByText("Black Sheep", { exact: true })).toBeInViewport();
+    await expect(sheepPage.page.getByText(/Grid spot/)).toHaveCount(0);
+    await releaseCard(sheepPage);
+
     for (let turn = 0; turn < gameOrder.length; turn++) {
       const speakerId = gameOrder[turn];
       if (!speakerId) throw new Error("Clue speaker was missing from the order");
       const actor = await clueActor(players, speakerId, turn);
       await expectNoOverflow(actor.page);
       expect(await smallTargets(actor.page)).toEqual([]);
-      await actor.page.getByRole("button", { name: "Done giving clue" }).click();
+      await expect(actor.page.getByText("You’re up", { exact: true })).toBeInViewport();
+      await expect(actor.page.getByRole("button", { name: "Hold to re-peek" })).toBeInViewport();
+      await passClue(actor).click();
       await expect
         .poll(() =>
           players.some((player) => {
@@ -354,7 +407,7 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
     }
     await Promise.all(
       players.map((player) =>
-        expect(player.page.getByRole("heading", { name: "Make your pick" })).toBeVisible(),
+        expect(player.page.getByRole("heading", { name: "Make your case" })).toBeVisible(),
       ),
     );
     for (const player of players) {
@@ -362,9 +415,6 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
       expect(await smallTargets(player.page)).toEqual([]);
     }
 
-    const sheep = players.map(latest).find((projection) => projection?.view.me.role === "sheep");
-    const sheepPage = players.find((player) => latest(player)?.selfId === sheep?.selfId);
-    if (!sheep || !sheepPage) throw new Error("Black Sheep projection was missing");
     const names = new Map([
       [latest(host)?.selfId ?? "", "Asha"],
       [latest(guest)?.selfId ?? "", "Bilal"],
@@ -393,7 +443,7 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
     const secret = players.map(latest).find((projection) => projection?.view.me.role === "flock")
       ?.view.me.word;
     if (!secret) throw new Error("Flock secret was missing");
-    await sheepPage.page.getByRole("button", { name: secret, exact: true }).last().click();
+    await sheepPage.page.getByRole("button", { name: `Guess ${secret}`, exact: true }).click();
     await Promise.all(
       players.map((player) =>
         expect(player.page.getByRole("heading", { name: "Round reveal" })).toBeVisible(),

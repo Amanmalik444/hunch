@@ -298,11 +298,15 @@ export function PressToRevealCard({
   label = "Hold to peek",
   revealedLabel = "Card revealed",
   onReveal,
+  onRelease,
+  placement = "inline",
 }: {
   children: ReactNode;
   label?: string;
   revealedLabel?: string;
   onReveal?: () => void;
+  onRelease?: () => void;
+  placement?: "inline" | "above";
 }) {
   const [revealed, setRevealed] = useState(false);
   const pointer = useRef<number | null>(null);
@@ -322,8 +326,9 @@ export function PressToRevealCard({
     };
   }, []);
   const cardId = useId();
+  const above = placement === "above";
   return (
-    <div className="grid gap-2">
+    <div className={above ? "relative grid min-w-0 flex-1" : "grid gap-2"}>
       <m.button
         type="button"
         className="min-h-touch touch-none rounded-xl border border-muted bg-panel px-4 font-semibold select-none"
@@ -339,7 +344,9 @@ export function PressToRevealCard({
           onReveal?.();
         }}
         onPointerUp={(event) => {
-          if (pointer.current === event.pointerId) hide();
+          if (pointer.current !== event.pointerId) return;
+          hide();
+          onRelease?.();
         }}
         onPointerCancel={(event) => {
           if (pointer.current === event.pointerId) hide();
@@ -349,8 +356,13 @@ export function PressToRevealCard({
         }}
         onClick={(event) => {
           if (event.detail === 0) {
-            if (!revealed) onReveal?.();
-            setRevealed(!revealed);
+            if (revealed) {
+              hide();
+              onRelease?.();
+            } else {
+              setRevealed(true);
+              onReveal?.();
+            }
           }
         }}
         onBlur={hide}
@@ -365,7 +377,10 @@ export function PressToRevealCard({
       </m.button>
       <m.div
         id={cardId}
-        className="grid min-h-16 place-items-center rounded-xl bg-ivory p-3 text-ink"
+        hidden={above && !revealed}
+        className={`min-h-16 place-items-center rounded-xl bg-ivory p-3 text-ink ${
+          above ? "absolute inset-x-0 bottom-full z-10 mb-2 shadow-xl" : "grid"
+        }`}
         inert={!revealed}
         animate={revealed ? { y: -6, scale: 1.02 } : { y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 420, damping: 26 }}

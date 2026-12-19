@@ -355,7 +355,7 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
 
 #### Phase 3B — UI, Characters, Mascot, Animations & Audio
 
-- [x] Create custom SVG role emblems (_Flock Member_, _Black Sheep_, and neutral Close-Word role) and a reactive **Black Sheep SVG Mascot** with `idle`, `peeking`, `thinking`, `sweating`, `caught`, and `victory` states.
+- [x] Create custom SVG role emblems (_Flock Member_, _Black Sheep_, and neutral Close-Word role) and a reactive **Black Sheep SVG Mascot** with `idle`, `peeking`, `sweating`, `caught`, and `victory` states. During clues, the current speaker takes the spotlight instead.
 - [x] Build portrait mobile screens (`100dvh`, zero unintended page scroll):
   - [x] Mode & pack selector inside Lobby settings.
   - [x] `PressToRevealCard` showing secret word / coordinate / blank imposter card + first-clue badge.
@@ -377,6 +377,12 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
 - [x] Resolve all blocking defects found by automated tests and Copilot review; document known limitations or non-blocking polish work.
 - [x] **COPILOT SHIP GATE:** Privacy tests, full-round multi-context E2E for all modes, required CI checks, and Copilot review pass. **DO NOT START PHASE 4 UNTIL CHECKED.**
 - Optional external validation: confirm call quality, physical-device behavior, and subjective polish with players.
+
+#### Phase 3 maintenance: WhatsApp clue handoff
+
+- [x] Keep the last player's private card open until they release it or the existing peek timer expires. During clues, show the speaker and who's next, offer a private re-peek, and keep **Pass the clue** in the speaker's thumb zone.
+- [x] Prompt players to make their case on the call before voting without imposing a wait. Spotlight the verdict and words; keep the vote breakdown and scores one tap away.
+- [ ] **Playtest follow-up:** Run one five-player Close Words round on WhatsApp. Check whether players know when to speak without host narration, can re-check their word without pausing the call, and have time to debate. Keep Phase 4 paused.
 
 ---
 
@@ -527,3 +533,4 @@ Copilot runs the applicable checks and reviews every change against this list be
 - `2026-12-19` | `Blueprint process` | Completed: replaced blocking human ship gates with Copilot verification gates and optional external validation; updated progress criteria and the Copilot pre-PR checklist. | Tests: Documentation-only change; no test run required. | Next Step: start Phase 1.1 using the Copilot plan/implement/test/review workflow. | Blockers/Notes: optional real-device and independent reviews remain available on request.
 - `2026-12-19` | `Phase 2 and Phase 3` | Completed: hardened leave/reconnect/unknown-room handling, registered and integrated Odd Wool with three modes, private role cards, scoring/replay, and custom pack settings; reviewed against Section 7. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (151 tests), `pnpm format:check`, `pnpm build`, `pnpm cf-typecheck`, and `pnpm exec playwright test --workers=1` (15 tests) pass. GitHub Actions [CI](https://github.com/amanm16/mobile-web-party/actions/runs/50494717305) passed on commit `66063c72`. Live smoke test verified health, stage asset, three-player WebSocket start at `peek`, and no session-token leakage. Deployed version `0f2de27d-09b9-4984-9114-c3089a031b25`. | Next Step: stop after Phase 3 as requested; Phase 4 is not started. | Blockers/Notes: physical-device WhatsApp playtesting is optional. Build warns that the main client chunk is 510.86 kB; Odd Wool is separately lazy-loaded (12.57 kB).
 - `2026-12-19` | `Phase 3 maintenance` | Completed: Open Graph metadata and a 1200×630 WhatsApp share card built from CC0 DiceBear faces; "Pick your look" avatar sheet with four CC0 DiceBear styles (Blobs, Portraits, Sketches, Pixel), 12 ready-made faces per style, and lazy-loaded portrait collections. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (154 tests), `pnpm format:check`, `pnpm build`, and Playwright (avatar pick carries into the lobby at 375×667 and 390×844, no overflow, 48px targets). Main JS grew 5 kB; portrait styles load as separate chunks. | Deployment: `25641c9e-bb0e-423d-9c58-978a79397224`. Next Step: none; Phase 4 not started. | Notes: WhatsApp caches previews per URL; older shares keep the old preview.
+- `2026-12-19` | `Phase 3 maintenance` | Completed: release-to-finish peek, speaker and next-up cues, private re-peek, thumb-zone clue handoff, talk-before-voting cue, and verdict-first results. Server rules, timers, and per-player projections are unchanged. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (154), `pnpm format:check`, `pnpm build`, and `pnpm exec playwright test --workers=1` (17). Browser coverage includes all three modes, last-player hold, private re-peek after reload, keyboard dismissal, and mobile layout. | Deployment: `b1812e69-6fa0-44d3-ab8b-f19caae8c942`. Verified live health, home and invite HTML, and the updated Odd Wool client bundle. | Next Step: play one five-player Close Words round on a real WhatsApp call; Phase 4 remains paused.

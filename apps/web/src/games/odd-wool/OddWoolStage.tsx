@@ -12,13 +12,14 @@ import {
 } from "@mwp/ui";
 import { m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { button } from "../../components/RoomFrame.tsx";
 import { useSound } from "../../lib/sound.tsx";
 
 const phaseNames: Record<Phase, string> = {
   peek: "Secret peek",
   clues: "Clue round",
-  vote: "Make your pick",
+  vote: "Make your case",
   tiebreak: "One last vote",
   steal: "Final word",
   result: "Round reveal",
@@ -33,7 +34,7 @@ const outcomes: Record<Outcome, string> = {
   void: "The round is void because a Black Sheep left.",
 };
 
-type MascotMood = "idle" | "peeking" | "thinking" | "sweating" | "caught" | "victory";
+type MascotMood = "idle" | "peeking" | "sweating" | "caught" | "victory";
 
 function RoleEmblem({ role }: { role: OddWoolView["me"]["role"] }) {
   return (
@@ -71,6 +72,32 @@ function RoleEmblem({ role }: { role: OddWoolView["me"]["role"] }) {
   );
 }
 
+function PrivateCard({ view }: { view: OddWoolView }) {
+  const { role, word, secretIndex } = view.me;
+  return (
+    <div className="grid min-w-0 justify-items-center gap-1 text-center wrap-anywhere">
+      <RoleEmblem role={role} />
+      <p className="text-xs font-bold tracking-widest uppercase">{view.topic}</p>
+      {role === "sheep" ? (
+        <>
+          <p className="text-xl font-black">Black Sheep</p>
+          <p className="text-sm">Blank card. Listen closely to the clues.</p>
+        </>
+      ) : (
+        <>
+          <p className="text-xs">{role === "unknown" ? "Your word" : "Flock word"}</p>
+          <p className="text-xl font-black">{word}</p>
+          {secretIndex !== null && (
+            <p className="text-sm">
+              Grid spot {Math.floor(secretIndex / 4) + 1}, {(secretIndex % 4) + 1}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function BlackSheepMascot({ mood }: { mood: MascotMood }) {
   return (
     <m.svg
@@ -79,7 +106,7 @@ function BlackSheepMascot({ mood }: { mood: MascotMood }) {
       aria-hidden="true"
       animate={{
         y: mood === "peeking" ? -3 : 0,
-        rotate: mood === "thinking" ? -5 : mood === "sweating" ? 4 : mood === "caught" ? -8 : 0,
+        rotate: mood === "sweating" ? 4 : mood === "caught" ? -8 : 0,
         scale: mood === "victory" ? 1.08 : mood === "caught" ? 0.94 : 1,
       }}
       transition={{ type: "spring", stiffness: 340, damping: 24 }}
@@ -181,28 +208,37 @@ function OddWoolRound({
 }: GameStageProps & { view: OddWoolView }) {
   const sound = useSound();
   const [selectedGridWord, setSelectedGridWord] = useState<number | null>(null);
-  const previousCue = useRef(`${view.round}:${view.phase}:${view.reveal?.outcome ?? ""}`);
   const activePlayers = snapshot.players.filter((player) =>
     view.players.some((gamePlayer) => gamePlayer.id === player.playerId),
   );
   const self = snapshot.selfId;
   const currentSpeaker = view.order[view.turn];
+  const nextSpeaker = view.order[view.turn + 1];
+  const speaker = activePlayers.find((player) => player.playerId === currentSpeaker);
+  const speaking = currentSpeaker === self;
   const playerName = (id: string) =>
     snapshot.players.find((player) => player.playerId === id)?.nickname ?? "Player";
-  const phaseKey = `${view.round}:${view.phase}:${view.reveal?.outcome ?? ""}`;
+  const cueKey =
+    view.phase === "clues"
+      ? `${view.round}:clues:${view.turn}:${currentSpeaker ?? ""}`
+      : `${view.round}:${view.phase}`;
+  const previousCue = useRef(cueKey);
   const reveal = view.reveal;
 
   useEffect(() => {
-    if (previousCue.current === phaseKey) return;
-    previousCue.current = phaseKey;
-    if (view.phase === "vote" || view.phase === "tiebreak") {
+    if (previousCue.current === cueKey) return;
+    previousCue.current = cueKey;
+    if (view.phase === "clues" && speaking) {
+      void sound.play("tap");
+      haptic("turn");
+    } else if (view.phase === "vote" || view.phase === "tiebreak") {
       void sound.play("voteLock");
       haptic("turn");
     } else if (view.phase === "result") {
       void sound.play(reveal?.outcome === "stolen" ? "victory" : "revealCaught");
       haptic("peek");
     }
-  }, [phaseKey, reveal?.outcome, sound, view.phase]);
+  }, [cueKey, reveal?.outcome, sound, speaking, view.phase]);
 
   const mood: MascotMood =
     view.phase === "result" && reveal?.outcome === "stolen"
@@ -213,9 +249,7 @@ function OddWoolRound({
           ? "peeking"
           : view.phase === "vote" || view.phase === "tiebreak" || view.phase === "steal"
             ? "sweating"
-            : view.phase === "clues"
-              ? "thinking"
-              : "idle";
+            : "idle";
 
   function voteFor(target: string) {
     act({
@@ -248,15 +282,67 @@ function OddWoolRound({
         </div>
       </PhaseBanner>
 
-      <section className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {view.phase === "clues" && (
+        <section
+          className={view.grid ? "shrink-0" : "grid min-h-0 flex-1 content-center"}
+          aria-label="Clue handoff"
+        >
+          <div
+            role="status"
+            aria-atomic="true"
+            className="grid gap-2 rounded-2xl border border-wool-gold/50 bg-panel p-3"
+          >
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+              Clue {view.turn + 1} of {view.order.length} · On your call
+            </p>
+            <div className="flex items-center gap-3">
+              {speaker && (
+                <AvatarImage
+                  avatarSeed={speaker.avatarSeed}
+                  size={48}
+                  className="size-12 shrink-0 rounded-full"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-xl leading-tight font-bold wrap-anywhere">
+                  {speaking ? "You’re up" : `${playerName(currentSpeaker ?? "")} is up`}
+                </p>
+                <p className="text-sm text-muted">
+                  {speaking
+                    ? "Say one short clue. Don’t say your word."
+                    : "Listen for a clue that doesn’t fit."}
+                </p>
+              </div>
+            </div>
+            <p className="flex items-center gap-2 border-t border-white/10 pt-2 text-sm font-semibold">
+              <ArrowRightIcon size={16} className="shrink-0 text-wool-gold" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere">
+                {nextSpeaker === self
+                  ? "You’re next"
+                  : nextSpeaker
+                    ? `Up next: ${playerName(nextSpeaker)}`
+                    : "Last clue. Then make your case."}
+              </span>
+            </p>
+          </div>
+          {!view.grid && (
+            <p className="pt-3 text-center text-sm text-muted wrap-anywhere">Topic: {view.topic}</p>
+          )}
+        </section>
+      )}
+
+      <section
+        key={`${view.round}:${view.phase}`}
+        hidden={view.phase === "clues" && !view.grid}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         <m.div
-          key={`${view.round}:${view.phase}`}
           className="grid min-h-full content-start gap-3 pb-2"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 340, damping: 24 }}
         >
-          <BlackSheepMascot mood={mood} />
+          {view.phase !== "clues" && view.phase !== "result" && <BlackSheepMascot mood={mood} />}
 
           {view.phase === "peek" && (
             <div className="grid gap-2">
@@ -267,117 +353,41 @@ function OddWoolRound({
                 label="Hold to peek"
                 revealedLabel="Release to hide"
                 onReveal={() => {
-                  act({ type: "peeked", round: view.round });
                   void sound.play("peekHold");
                   haptic("peek");
                 }}
+                onRelease={() => {
+                  if (!view.peeked.includes(self)) act({ type: "peeked", round: view.round });
+                }}
               >
-                <div className="grid justify-items-center gap-2 text-center">
-                  <RoleEmblem role={view.me.role} />
-                  <p className="text-xs font-bold tracking-widest text-muted uppercase">
-                    {view.topic}
-                  </p>
-                  {view.me.role === "sheep" ? (
-                    <>
-                      <p className="text-2xl font-black">Black Sheep</p>
-                      <p className="text-sm">Blank card. Listen closely to the clues.</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-xs text-muted">
-                        {view.me.role === "unknown" ? "Your word" : "Flock word"}
-                      </p>
-                      <p className="text-2xl font-black">{view.me.word}</p>
-                      {view.me.secretIndex !== null && (
-                        <p className="text-sm">
-                          Grid spot {Math.floor(view.me.secretIndex / 4) + 1},{" "}
-                          {(view.me.secretIndex % 4) + 1}
-                        </p>
-                      )}
-                    </>
-                  )}
-                  {view.order[0] && (
-                    <p className="text-sm text-muted">
-                      First clue: <strong className="text-text">{playerName(view.order[0])}</strong>
-                    </p>
-                  )}
-                </div>
+                <PrivateCard view={view} />
               </PressToRevealCard>
+              {view.order[0] && (
+                <p className="text-center text-sm font-semibold">
+                  {view.order[0] === self
+                    ? "You give the first clue"
+                    : `First clue: ${playerName(view.order[0])}`}
+                </p>
+              )}
               <p className="text-center text-sm text-muted" aria-live="polite">
-                {view.peeked.length}/{activePlayers.length} have peeked
+                {view.peeked.length}/{activePlayers.length} cards checked
               </p>
             </div>
-          )}
-
-          {view.mode === "grid" && view.grid && view.phase !== "result" && (
-            <section className="grid gap-2" aria-label="Word grid">
-              <h3 className="text-sm font-semibold">The 16-word grid</h3>
-              <div className="grid grid-cols-4 gap-1.5">
-                {view.grid.map((word, index) => (
-                  <button
-                    key={`${index}:${word}`}
-                    type="button"
-                    className={`min-h-touch min-w-0 rounded-lg border px-1 text-xs font-semibold ${
-                      selectedGridWord === index
-                        ? "border-wool-gold bg-panel"
-                        : "border-muted bg-felt"
-                    }`}
-                    aria-pressed={selectedGridWord === index}
-                    onClick={() => {
-                      setSelectedGridWord(selectedGridWord === index ? null : index);
-                    }}
-                  >
-                    {word}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {view.phase === "clues" && (
-            <section className="grid justify-items-center gap-3 text-center">
-              <p className="text-sm text-muted">{view.topic}</p>
-              <p className="text-xl font-bold">
-                {currentSpeaker === self
-                  ? "Your turn to give a clue"
-                  : `${playerName(currentSpeaker ?? "")} is giving a clue`}
-              </p>
-              <ol className="flex flex-wrap justify-center gap-2" aria-label="Clue order">
-                {view.order.map((id, index) => (
-                  <li
-                    key={id}
-                    className={`rounded-full px-3 py-1 text-sm ${
-                      index === view.turn ? "bg-wool-gold text-ink" : "bg-panel text-muted"
-                    }`}
-                  >
-                    {index + 1}. {playerName(id)}
-                  </li>
-                ))}
-              </ol>
-              {currentSpeaker === self && (
-                <button
-                  type="button"
-                  className={button.primary}
-                  onClick={() => {
-                    act({ type: "clue_done", round: view.round, turn: view.turn });
-                    void sound.play("tap");
-                  }}
-                >
-                  Done giving clue
-                </button>
-              )}
-              {currentSpeaker !== self && (
-                <p className="text-sm text-muted">Give one clue out loud on your call.</p>
-              )}
-            </section>
           )}
 
           {(view.phase === "vote" || view.phase === "tiebreak") && (
             <section className="grid gap-3">
               <div className="text-center">
                 <h3 className="text-lg font-bold">
-                  {view.phase === "tiebreak" ? "Vote between the tied players" : "Who feels off?"}
+                  {view.phase === "tiebreak"
+                    ? "Vote between the tied players"
+                    : "Which clue didn’t fit?"}
                 </h3>
+                {view.phase === "vote" && (
+                  <p className="text-sm text-muted">
+                    Talk it out on the call, then vote when you’re ready.
+                  </p>
+                )}
                 <p className="text-sm text-muted" aria-live="polite">
                   {view.voted.length}/{activePlayers.length} votes in
                   {view.myVote ? ` · Your pick: ${playerName(view.myVote)}` : ""}
@@ -432,6 +442,7 @@ function OddWoolRound({
                     <button
                       key={word}
                       type="button"
+                      aria-label={`Guess ${word}`}
                       className="min-h-touch rounded-xl border border-muted bg-felt px-2 font-semibold"
                       onClick={() => {
                         act({ type: "guess", round: view.round, word });
@@ -448,33 +459,72 @@ function OddWoolRound({
             </section>
           )}
 
+          {view.mode === "grid" && view.grid && view.phase !== "result" && (
+            <section className="grid gap-2" aria-label="Word grid">
+              <h3 className="text-sm font-semibold">The 16-word grid</h3>
+              <div className="grid grid-cols-4 gap-1.5">
+                {view.grid.map((word, index) => (
+                  <button
+                    key={`${index}:${word}`}
+                    type="button"
+                    className={`min-h-touch min-w-0 rounded-lg border px-1 text-xs font-semibold wrap-anywhere ${
+                      selectedGridWord === index
+                        ? "border-wool-gold bg-panel"
+                        : "border-muted bg-felt"
+                    }`}
+                    aria-pressed={selectedGridWord === index}
+                    onClick={() => {
+                      setSelectedGridWord(selectedGridWord === index ? null : index);
+                    }}
+                  >
+                    {word}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {view.phase === "result" && reveal && (
             <section className="grid gap-3">
-              <h3 className="text-center text-lg font-bold">{outcomes[reveal.outcome]}</h3>
-              <p className="text-center text-sm text-muted">
-                Secret: <strong className="text-text">{reveal.secret}</strong>
-                {reveal.spyWord && ` · Spy word: ${reveal.spyWord}`}
-              </p>
-              {view.votes && <VoteReveal votes={view.votes} playerName={playerName} />}
-              <ol className="grid gap-2" aria-label="Final scores">
-                {[...view.players]
-                  .sort((a, b) => b.score - a.score)
-                  .map((player) => (
-                    <li
-                      key={player.id}
-                      className="flex min-h-touch items-center justify-between rounded-xl bg-panel px-3"
-                    >
-                      <span className="font-semibold">
-                        {playerName(player.id)}
-                        {reveal.imposters[player.id] ? " · Black Sheep" : ""}
-                      </span>
-                      <span className="font-mono font-bold">
-                        {player.score} pts
-                        {reveal.gains[player.id] ? ` (+${reveal.gains[player.id]})` : ""}
-                      </span>
-                    </li>
-                  ))}
-              </ol>
+              <div className="grid gap-2 rounded-2xl border border-wool-gold/50 bg-panel p-4 text-center">
+                <BlackSheepMascot mood={mood} />
+                <h3 className="text-xl font-bold">{outcomes[reveal.outcome]}</h3>
+                {Object.keys(reveal.imposters).length > 0 && (
+                  <p className="text-sm text-wool-gold wrap-anywhere">
+                    Black Sheep: {Object.keys(reveal.imposters).map(playerName).join(", ")}
+                  </p>
+                )}
+                <p className="text-sm text-muted wrap-anywhere">
+                  Secret: <strong className="text-text">{reveal.secret}</strong>
+                  {reveal.spyWord && ` · Spy word: ${reveal.spyWord}`}
+                </p>
+              </div>
+              <details className="rounded-xl border border-muted bg-felt px-3">
+                <summary className="min-h-touch cursor-pointer content-center font-semibold">
+                  Votes & scores
+                </summary>
+                <div className="grid gap-2 pb-2">
+                  {view.votes && <VoteReveal votes={view.votes} playerName={playerName} />}
+                  <ol className="grid gap-2" aria-label="Final scores">
+                    {[...view.players]
+                      .sort((a, b) => b.score - a.score)
+                      .map((player) => (
+                        <li
+                          key={player.id}
+                          className="flex min-h-touch items-center justify-between gap-2 rounded-xl bg-panel px-3"
+                        >
+                          <span className="min-w-0 font-semibold wrap-anywhere">
+                            {playerName(player.id)}
+                          </span>
+                          <span className="shrink-0 font-mono font-bold">
+                            {player.score} pts
+                            {reveal.gains[player.id] ? ` (+${reveal.gains[player.id]})` : ""}
+                          </span>
+                        </li>
+                      ))}
+                  </ol>
+                </div>
+              </details>
               {!view.final && (
                 <p className="text-center text-sm text-muted">
                   {view.ready.includes(self) ? "Waiting for everyone…" : "Ready for another round?"}
@@ -531,23 +581,38 @@ function OddWoolRound({
               ? "Card checked. Waiting for the flock…"
               : "Hold your card to peek"}
           </p>
-        ) : view.phase === "clues" && currentSpeaker !== self ? (
-          <p className="grid min-h-touch flex-1 place-items-center text-center text-sm text-muted">
-            Listen for the clue, then vote.
-          </p>
+        ) : view.phase === "clues" ? (
+          <>
+            <PressToRevealCard
+              key={`${view.round}:${view.turn}:${currentSpeaker ?? ""}`}
+              label="Hold to re-peek"
+              revealedLabel="Release to hide"
+              placement="above"
+            >
+              <PrivateCard view={view} />
+            </PressToRevealCard>
+            {speaking && (
+              <button
+                type="button"
+                className={button.primary}
+                onClick={() => {
+                  act({ type: "clue_done", round: view.round, turn: view.turn });
+                  void sound.play("tap");
+                }}
+              >
+                {nextSpeaker ? "Pass the clue" : "Finish clues"}
+              </button>
+            )}
+          </>
         ) : view.phase === "vote" || view.phase === "tiebreak" ? (
           <p className="grid min-h-touch flex-1 place-items-center text-center text-sm text-muted">
-            Votes stay secret until everyone has picked.
+            Votes stay secret until the vote closes.
           </p>
-        ) : view.phase === "steal" ? (
+        ) : (
           <p className="grid min-h-touch flex-1 place-items-center text-center text-sm text-muted">
             {view.accused?.id === self
               ? "Choose one word before time runs out."
               : "One last guess…"}
-          </p>
-        ) : (
-          <p className="grid min-h-touch flex-1 place-items-center text-center text-sm text-muted">
-            Say a short clue. Don't say the word.
           </p>
         )}
       </BottomActionBar>
@@ -567,13 +632,13 @@ function VoteReveal({
       {Object.entries(votes).map(([voter, target], index) => (
         <m.li
           key={voter}
-          className="flex items-center justify-between rounded-lg bg-panel px-3 py-2 text-sm"
+          className="grid grid-cols-2 items-center gap-2 rounded-lg bg-panel px-3 py-2 text-sm wrap-anywhere"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: Math.min(index * 0.12, 0.6) }}
         >
           <span>{playerName(voter)}</span>
-          <span className="text-muted">voted for {playerName(target)}</span>
+          <span className="text-right text-muted">voted for {playerName(target)}</span>
         </m.li>
       ))}
     </ol>
