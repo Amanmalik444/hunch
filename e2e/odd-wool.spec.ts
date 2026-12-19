@@ -1,0 +1,409 @@
+import { expect, test } from "@playwright/test";
+import { RoomServerMessage } from "../packages/core/src/protocol.ts";
+import { configSchema, viewSchema } from "../packages/games/odd-wool/src/protocol.ts";
+import type { OddWoolConfig, OddWoolView } from "../packages/games/odd-wool/src/protocol.ts";
+import {
+  closePlayer,
+  createRoom,
+  expectNoOverflow,
+  joinByCode,
+  newPlayer,
+  smallTargets,
+} from "./helpers.ts";
+import type { Player } from "./helpers.ts";
+
+test.describe.configure({ mode: "serial" });
+
+type Projection = { selfId: string; view: OddWoolView };
+
+function configs(frames: readonly string[]): OddWoolConfig[] {
+  const found: OddWoolConfig[] = [];
+  for (const frame of frames) {
+    let value: unknown;
+    try {
+      value = JSON.parse(frame);
+    } catch {
+      continue;
+    }
+    const message = RoomServerMessage.safeParse(value);
+    if (!message.success || message.data.type !== "STATE_SNAPSHOT") continue;
+    if (message.data.selectedGameId !== "odd-wool") continue;
+    const config = configSchema.safeParse(message.data.config);
+    if (config.success) found.push(config.data);
+  }
+  return found;
+}
+
+function latestConfig(player: Player): OddWoolConfig | undefined {
+  return configs(player.frames).at(-1);
+}
+
+function projections(frames: readonly string[]): Projection[] {
+  const found: Projection[] = [];
+  for (const frame of frames) {
+    let value: unknown;
+    try {
+      value = JSON.parse(frame);
+    } catch {
+      continue;
+    }
+    const message = RoomServerMessage.safeParse(value);
+    if (!message.success || message.data.type !== "STATE_SNAPSHOT") continue;
+    const game = message.data.game;
+    if (!game || game.id !== "odd-wool") continue;
+    const view = viewSchema.safeParse(game.view);
+    if (view.success) found.push({ selfId: message.data.selfId, view: view.data });
+  }
+  return found;
+}
+
+function latest(player: Player): Projection | undefined {
+  return projections(player.frames).at(-1);
+}
+
+async function waitForPeek(players: readonly Player[]): Promise<void> {
+  await Promise.all(
+    players.map((player) =>
+      expect(player.page.getByRole("heading", { name: "Secret peek" })).toBeVisible(),
+    ),
+  );
+  await expect
+    .poll(() => players.every((player) => latest(player)?.view.phase === "peek"))
+    .toBe(true);
+}
+
+async function inspectCard(player: Player): Promise<void> {
+  const card = player.page.getByRole("button", { name: "Hold to peek" });
+  await card.hover();
+  await player.page.mouse.down();
+  await expect(player.page.getByRole("button", { name: "Release to hide" })).toBeVisible();
+}
+
+async function releaseCard(player: Player): Promise<void> {
+  await player.page.mouse.up();
+}
+
+async function clueActor(
+  players: readonly Player[],
+  speakerId: string,
+  turn: number,
+): Promise<Player> {
+  const actor = players.find((player) => latest(player)?.selfId === speakerId);
+  if (!actor) throw new Error("Clue speaker page was missing");
+  await expect
+    .poll(() => latest(actor)?.view.phase === "clues" && latest(actor)?.view.turn === turn)
+    .toBe(true);
+  await expect(actor.page.getByRole("button", { name: "Done giving clue" })).toBeVisible();
+  return actor;
+}
+
+async function finishVote(players: readonly Player[]): Promise<void> {
+  if (players.length !== 5) throw new Error("Expected five players in the game");
+  const names = players.map((_, index) => (index === 0 ? "Asha" : `Guest ${index}`));
+  const hostName = names[0];
+  const targetName = names[1];
+  if (!hostName || !targetName) throw new Error("Player names were missing");
+  for (let index = 0; index < players.length; index++) {
+    const voter = players[index];
+    if (!voter) throw new Error("A player seat was missing");
+    const choice = index === 1 ? hostName : targetName;
+    await voter.page.getByRole("button", { name: `Vote for ${choice}` }).click();
+  }
+}
+
+for (const mode of ["grid", "close", "blind"] as const) {
+  test(`five players finish a ${mode} round, reveal scores, and play again`, async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const players: Player[] = [];
+    try {
+      for (let index = 0; index < 5; index++) {
+        const player = await newPlayer(browser);
+        await player.page.setViewportSize({ width: 390, height: 844 });
+        players.push(player);
+      }
+      const host = players[0];
+      if (!host) throw new Error("Host page is missing");
+      const code = await createRoom(host, "Asha");
+      for (let index = 1; index < players.length; index++) {
+        const player = players[index];
+        if (!player) throw new Error("Guest page is missing");
+        await joinByCode(player, `Guest ${index}`, code);
+      }
+
+      await host.page.getByRole("button", { name: /Odd Wool/ }).click();
+      await host.page.getByRole("button", { name: "How to play · Settings" }).click();
+      await host.page.getByLabel("Mode").selectOption(mode);
+      await expect(host.page.getByLabel("Mode")).toHaveValue(mode);
+      await host.page.getByLabel("Rounds").selectOption("1");
+      await expect(host.page.getByLabel("Rounds")).toHaveValue("1");
+      await host.page.getByLabel("Clue sec").selectOption("15");
+      await expect(host.page.getByLabel("Clue sec")).toHaveValue("15");
+      await host.page.getByRole("button", { name: "Close odd wool" }).click();
+      await expect
+        .poll(() =>
+          players.every((player) => {
+            const config = latestConfig(player);
+            return config?.mode === mode && config.rounds === 1 && config.clueSeconds === 15;
+          }),
+        )
+        .toBe(true);
+      await host.page.getByRole("button", { name: "Start", exact: true }).click();
+      await waitForPeek(players);
+
+      const initial = players.map(latest);
+      expect(initial.every((projection) => projection?.view.mode === mode)).toBe(true);
+      const beforeReveal = players.flatMap((player) =>
+        projections(player.frames).filter((projection) => projection.view.phase !== "result"),
+      );
+      expect(beforeReveal.length).toBeGreaterThan(0);
+      for (const projection of beforeReveal) {
+        expect(projection.view.reveal).toBeNull();
+        expect(Object.hasOwn(projection.view, "secret")).toBe(false);
+        expect(Object.hasOwn(projection.view, "spyWord")).toBe(false);
+        expect(Object.hasOwn(projection.view, "imposters")).toBe(false);
+        if (mode === "close") {
+          expect(projection.view.me.role).toBe("unknown");
+        } else if (projection.view.me.role === "sheep") {
+          expect(projection.view.me.word).toBeNull();
+          expect(projection.view.me.secretIndex).toBeNull();
+        }
+      }
+
+      let privatePeek: Player | undefined;
+      if (mode === "close") {
+        const counts = new Map<string, number>();
+        for (const projection of initial) {
+          const word = projection?.view.me.word;
+          if (word) counts.set(word, (counts.get(word) ?? 0) + 1);
+        }
+        const spyProjection = initial.find((projection) => {
+          const word = projection?.view.me.word;
+          return word !== null && word !== undefined && counts.get(word) === 1;
+        });
+        const secret = initial.find((projection) => {
+          const word = projection?.view.me.word;
+          return word !== null && word !== undefined && (counts.get(word) ?? 0) > 1;
+        })?.view.me.word;
+        if (!spyProjection || !secret || !spyProjection.view.me.word) {
+          throw new Error("Could not identify the Close Words projections");
+        }
+        privatePeek = players.find((player) => latest(player)?.selfId === spyProjection.selfId);
+        if (!privatePeek) throw new Error("Spy page was missing");
+        await inspectCard(privatePeek);
+        await expect(
+          privatePeek.page.getByText(spyProjection.view.me.word, { exact: true }),
+        ).toBeVisible();
+        const text = await privatePeek.page.locator("body").innerText();
+        expect(text).not.toContain(secret);
+        await releaseCard(privatePeek);
+      } else {
+        const sheepProjection = initial.find((projection) => projection?.view.me.role === "sheep");
+        if (!sheepProjection) throw new Error("Black Sheep projection was missing");
+        privatePeek = players.find((player) => latest(player)?.selfId === sheepProjection.selfId);
+        if (!privatePeek) throw new Error("Black Sheep page was missing");
+        expect(sheepProjection.view.me.word).toBeNull();
+        expect(sheepProjection.view.me.secretIndex).toBeNull();
+        await inspectCard(privatePeek);
+        await expect(privatePeek.page.getByText("Black Sheep", { exact: true })).toBeVisible();
+        if (mode === "grid") {
+          await expect(privatePeek.page.getByText(/Grid spot/)).toHaveCount(0);
+        } else {
+          const secret = initial.find((projection) => projection?.view.me.role === "flock")?.view.me
+            .word;
+          if (!secret) throw new Error("Flock secret was missing");
+          await expect(
+            privatePeek.page.getByRole("button", { name: "Release to hide" }),
+          ).not.toContainText(secret);
+        }
+        await releaseCard(privatePeek);
+      }
+
+      for (const player of players) {
+        if (player === privatePeek) continue;
+        await player.page.getByRole("button", { name: "Hold to peek" }).click();
+      }
+      await Promise.all(
+        players.map((player) =>
+          expect(player.page.getByRole("heading", { name: "Clue round" })).toBeVisible(),
+        ),
+      );
+
+      const gameOrder = latest(host)?.view.order;
+      if (!gameOrder) throw new Error("Clue order was missing");
+      for (let turn = 0; turn < gameOrder.length; turn++) {
+        const speakerId = gameOrder[turn];
+        if (!speakerId) throw new Error("Clue speaker was missing from the order");
+        const actor = await clueActor(players, speakerId, turn);
+        await actor.page.getByRole("button", { name: "Done giving clue" }).click();
+        await expect
+          .poll(() =>
+            players.some((player) => {
+              const view = latest(player)?.view;
+              return view?.phase === "vote" || (view?.phase === "clues" && view.turn > turn);
+            }),
+          )
+          .toBe(true);
+      }
+      await Promise.all(
+        players.map((player) =>
+          expect(player.page.getByRole("heading", { name: "Make your pick" })).toBeVisible(),
+        ),
+      );
+
+      await finishVote(players);
+      await expect
+        .poll(() =>
+          players.every((player) => {
+            const phase = latest(player)?.view.phase;
+            return phase === "steal" || phase === "result";
+          }),
+        )
+        .toBe(true);
+      const hostView = latest(host)?.view;
+      if (hostView?.phase === "steal") {
+        const accused = hostView.accused?.id;
+        const accusedPlayer = players.find((player) => latest(player)?.selfId === accused);
+        if (!accusedPlayer) throw new Error("The accused player was missing");
+        await accusedPlayer.page
+          .getByRole("button", { name: /^Guess / })
+          .first()
+          .click();
+      }
+
+      await Promise.all(
+        players.map((player) =>
+          expect(player.page.getByRole("heading", { name: "Round reveal" })).toBeVisible(),
+        ),
+      );
+      await expect(host.page.getByRole("list", { name: "Final scores" })).toBeVisible();
+      await host.page.getByRole("button", { name: "Play again" }).click();
+      await Promise.all(
+        players.map((player) =>
+          expect(player.page.getByRole("heading", { name: "Secret peek" })).toBeVisible(),
+        ),
+      );
+
+      for (const player of players) await expectNoOverflow(player.page);
+    } finally {
+      await Promise.all(players.map(closePlayer));
+    }
+  });
+}
+
+test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({ browser }) => {
+  const players: Player[] = [];
+  try {
+    for (let index = 0; index < 3; index++) {
+      const player = await newPlayer(browser);
+      await player.page.setViewportSize({ width: 375, height: 667 });
+      players.push(player);
+    }
+    const host = players[0];
+    const guest = players[1];
+    const third = players[2];
+    if (!host || !guest || !third) throw new Error("Three player pages are required");
+    const code = await createRoom(host, "Asha");
+    await joinByCode(guest, "Bilal", code);
+    await joinByCode(third, "Chitra", code);
+    await host.page.getByRole("button", { name: /Odd Wool/ }).click();
+    await host.page.getByRole("button", { name: "How to play · Settings" }).click();
+    await host.page.getByLabel("Rounds").selectOption("1");
+    await expect(host.page.getByLabel("Rounds")).toHaveValue("1");
+    await host.page.getByLabel("Clue sec").selectOption("15");
+    await expect(host.page.getByLabel("Clue sec")).toHaveValue("15");
+    await host.page.getByRole("button", { name: "Close odd wool" }).click();
+    await expect
+      .poll(() =>
+        players.every((player) => {
+          const config = latestConfig(player);
+          return config?.rounds === 1 && config.clueSeconds === 15;
+        }),
+      )
+      .toBe(true);
+    await host.page.getByRole("button", { name: "Start", exact: true }).click();
+    await waitForPeek(players);
+    for (const player of players) {
+      await expectNoOverflow(player.page);
+      expect(await smallTargets(player.page)).toEqual([]);
+      await player.page.getByRole("button", { name: "Hold to peek" }).click();
+    }
+    await Promise.all(
+      players.map((player) =>
+        expect(player.page.getByRole("heading", { name: "Clue round" })).toBeVisible(),
+      ),
+    );
+    const gameOrder = latest(host)?.view.order;
+    if (!gameOrder) throw new Error("Clue order was missing");
+    for (let turn = 0; turn < gameOrder.length; turn++) {
+      const speakerId = gameOrder[turn];
+      if (!speakerId) throw new Error("Clue speaker was missing from the order");
+      const actor = await clueActor(players, speakerId, turn);
+      await expectNoOverflow(actor.page);
+      expect(await smallTargets(actor.page)).toEqual([]);
+      await actor.page.getByRole("button", { name: "Done giving clue" }).click();
+      await expect
+        .poll(() =>
+          players.some((player) => {
+            const view = latest(player)?.view;
+            return view?.phase === "vote" || (view?.phase === "clues" && view.turn > turn);
+          }),
+        )
+        .toBe(true);
+    }
+    await Promise.all(
+      players.map((player) =>
+        expect(player.page.getByRole("heading", { name: "Make your pick" })).toBeVisible(),
+      ),
+    );
+    for (const player of players) {
+      await expectNoOverflow(player.page);
+      expect(await smallTargets(player.page)).toEqual([]);
+    }
+
+    const sheep = players.map(latest).find((projection) => projection?.view.me.role === "sheep");
+    const sheepPage = players.find((player) => latest(player)?.selfId === sheep?.selfId);
+    if (!sheep || !sheepPage) throw new Error("Black Sheep projection was missing");
+    const names = new Map([
+      [latest(host)?.selfId ?? "", "Asha"],
+      [latest(guest)?.selfId ?? "", "Bilal"],
+      [latest(third)?.selfId ?? "", "Chitra"],
+    ]);
+    const hostId = latest(host)?.selfId;
+    if (!hostId) throw new Error("Host player ID was missing");
+    const sheepVoteTarget = hostId === sheep.selfId ? latest(guest)?.selfId : hostId;
+    if (!sheepVoteTarget) throw new Error("Black Sheep vote target was missing");
+    for (const player of players) {
+      const selfId = latest(player)?.selfId;
+      const targetId = selfId === sheep.selfId ? sheepVoteTarget : sheep.selfId;
+      const targetName = names.get(targetId);
+      if (!targetName) throw new Error("Vote target name was missing");
+      await player.page.getByRole("button", { name: `Vote for ${targetName}` }).click();
+    }
+    await Promise.all(
+      players.map((player) =>
+        expect(player.page.getByRole("heading", { name: "Final word" })).toBeVisible(),
+      ),
+    );
+    for (const player of players) {
+      await expectNoOverflow(player.page);
+      expect(await smallTargets(player.page)).toEqual([]);
+    }
+    const secret = players.map(latest).find((projection) => projection?.view.me.role === "flock")
+      ?.view.me.word;
+    if (!secret) throw new Error("Flock secret was missing");
+    await sheepPage.page.getByRole("button", { name: secret, exact: true }).last().click();
+    await Promise.all(
+      players.map((player) =>
+        expect(player.page.getByRole("heading", { name: "Round reveal" })).toBeVisible(),
+      ),
+    );
+    for (const player of players) {
+      await expectNoOverflow(player.page);
+      expect(await smallTargets(player.page)).toEqual([]);
+    }
+  } finally {
+    await Promise.all(players.map(closePlayer));
+  }
+});

@@ -39,6 +39,23 @@ export default tseslint.config(
     ...reactHooks.configs.flat["recommended-latest"],
   },
   {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@mwp/odd-wool/(engine|data)(/|$)",
+              message:
+                "The browser may import game metadata and protocol only, never the game engine or word data.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["packages/games/**/*.ts"],
     rules: {
       "no-restricted-imports": [

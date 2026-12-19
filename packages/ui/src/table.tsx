@@ -82,7 +82,7 @@ export function AvatarPicker({
       <label className="grid min-w-0 gap-1 text-sm">
         Avatar seed
         <input
-          className="min-h-touch w-full max-w-44 rounded-lg border border-muted bg-felt px-2"
+          className="min-h-touch w-full max-w-44 rounded-lg border border-muted bg-felt px-2 text-base"
           maxLength={48}
           value={seed}
           onChange={(event) => {
@@ -120,10 +120,12 @@ export function PressToRevealCard({
   children,
   label = "Hold to peek",
   revealedLabel = "Card revealed",
+  onReveal,
 }: {
   children: ReactNode;
   label?: string;
   revealedLabel?: string;
+  onReveal?: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
   const pointer = useRef<number | null>(null);
@@ -157,6 +159,7 @@ export function PressToRevealCard({
           event.currentTarget.setPointerCapture(event.pointerId);
           pointer.current = event.pointerId;
           setRevealed(true);
+          onReveal?.();
         }}
         onPointerUp={(event) => {
           if (pointer.current === event.pointerId) hide();
@@ -168,7 +171,10 @@ export function PressToRevealCard({
           if (pointer.current === event.pointerId) hide();
         }}
         onClick={(event) => {
-          if (event.detail === 0) setRevealed((value) => !value);
+          if (event.detail === 0) {
+            if (!revealed) onReveal?.();
+            setRevealed(!revealed);
+          }
         }}
         onBlur={hide}
         onKeyDown={(event) => {

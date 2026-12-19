@@ -127,6 +127,7 @@ export const viewSchema = z.object({
   order: ids,
   turn: z.number(),
   endsAt: z.number().nullable(),
+  durationMs: z.number().int().nonnegative(),
   topic: z.string(),
   grid: ids.nullable(),
   me: z.object({

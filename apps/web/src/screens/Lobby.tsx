@@ -46,7 +46,7 @@ function InviteRow({ code }: { code: string }) {
         {copied === null ? "Copy link" : copied ? "Copied" : "Copy failed"}
       </button>
       <a
-        className="flex min-h-touch items-center justify-center gap-2 rounded-xl bg-[#25d366] px-3 text-sm font-semibold text-ink"
+        className="flex min-h-touch items-center justify-center gap-2 rounded-xl bg-whatsapp px-3 text-sm font-semibold text-ink"
         href={`https://wa.me/?text=${encodeURIComponent(invite)}`}
         target="_blank"
         rel="noopener noreferrer"

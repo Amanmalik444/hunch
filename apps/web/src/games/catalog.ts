@@ -1,5 +1,9 @@
 import type { GameMeta, JsonValue, RoomSnapshot, SnapshotGame } from "@mwp/core";
-import type { ComponentType } from "react";
+import type { HostCommand } from "@mwp/core";
+import { meta as oddWoolMeta } from "@mwp/odd-wool/meta";
+import { lazy } from "react";
+import type { ComponentType, LazyExoticComponent } from "react";
+import { OddWoolSettings } from "./odd-wool/OddWoolSettings.tsx";
 
 export interface GameStageProps {
   snapshot: RoomSnapshot;
@@ -7,6 +11,7 @@ export interface GameStageProps {
   isHost: boolean;
   clockOffsetMs: number;
   act: (action: JsonValue) => void;
+  command: (command: HostCommand) => void;
 }
 
 export interface GameSettingsProps {
@@ -21,11 +26,29 @@ export interface ClientGame {
   readonly meta: GameMeta;
   /** Short numbered rules shown in the lobby. */
   readonly howTo: readonly string[];
-  readonly Stage: ComponentType<GameStageProps>;
+  readonly Stage:
+    ComponentType<GameStageProps> | LazyExoticComponent<ComponentType<GameStageProps>>;
   readonly Settings?: ComponentType<GameSettingsProps>;
 }
 
-export const catalog: readonly ClientGame[] = [];
+const OddWoolStage = lazy(() =>
+  import("./odd-wool/OddWoolStage.tsx").then((module) => ({ default: module.OddWoolStage })),
+);
+
+export const catalog: readonly ClientGame[] = [
+  {
+    meta: oddWoolMeta,
+    howTo: [
+      "Hold your card privately to see your word or role.",
+      "Take turns giving one spoken clue. No typing needed.",
+      "Vote for the player whose clue felt off.",
+      "If caught, the Black Sheep gets one chance to steal the word.",
+      "Score points, then ready up for the next round.",
+    ],
+    Stage: OddWoolStage,
+    Settings: OddWoolSettings,
+  },
+];
 
 export function findGame(id: string | null): ClientGame | undefined {
   return catalog.find((game) => game.meta.id === id);

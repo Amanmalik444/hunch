@@ -1,3 +1,4 @@
-import { createRegistry } from "@mwp/core";
+import { createRegistry, registerGame } from "@mwp/core";
+import { oddWool } from "@mwp/odd-wool/engine";
 
-export const registry = createRegistry([]);
+export const registry = createRegistry([registerGame(oddWool)]);

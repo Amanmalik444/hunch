@@ -30,7 +30,12 @@ function socketId(conn: Connection): string | null {
 }
 
 function send(conn: Connection, message: RoomServerMessage): void {
-  conn.send(JSON.stringify(message));
+  if (conn.readyState !== WebSocket.OPEN) return;
+  try {
+    conn.send(JSON.stringify(message));
+  } catch (error) {
+    console.error("Could not send a room projection", error);
+  }
 }
 
 function parseMessage(raw: WSMessage): RoomClientMessage | null {
@@ -75,13 +80,14 @@ export class RoomServer extends Server<Env> {
       setTimeout(() => {
         if (conn.readyState === WebSocket.OPEN) conn.close(CloseCode.roomGone, "room_not_found");
       }, UNKNOWN_ROOM_CLOSE_MS);
-      return;
+      return this.ctx.storage.deleteAll();
     }
     conn.setState({ sid: crypto.randomUUID(), at: Date.now() });
     return this.schedule(room, 1);
   }
 
   override onMessage(conn: Connection, raw: WSMessage): Promise<void> | undefined {
+    if (conn.readyState !== WebSocket.OPEN) return;
     const sid = socketId(conn) ?? crypto.randomUUID();
     conn.setState({ sid, at: Date.now() });
     const message = parseMessage(raw);
@@ -124,6 +130,7 @@ export class RoomServer extends Server<Env> {
   private async run(input: RoomInput, conn?: Connection): Promise<void> {
     const room = this.load();
     if (!room) {
+      await this.ctx.storage.deleteAll();
       conn?.close(CloseCode.roomGone, "room_not_found");
       return;
     }
@@ -132,14 +139,27 @@ export class RoomServer extends Server<Env> {
     const sockets = new Map<string, Connection>();
     for (const socket of this.getConnections()) {
       const sid = socketId(socket);
-      if (sid !== null && sid !== closing) sockets.set(sid, socket);
+      if (sid !== null && socket.readyState === WebSocket.OPEN && sid !== closing)
+        sockets.set(sid, socket);
     }
-    const result = reduceRoom(room, input, {
-      now,
-      rng: cryptoRng,
-      registry,
-      liveSockets: new Set(sockets.keys()),
-    });
+    if (
+      input.kind === "message" &&
+      (conn?.readyState !== WebSocket.OPEN || !sockets.has(input.socketId))
+    )
+      return;
+    let result: ReturnType<typeof reduceRoom>;
+    try {
+      result = reduceRoom(room, input, {
+        now,
+        rng: cryptoRng,
+        registry,
+        liveSockets: new Set(sockets.keys()),
+      });
+    } catch (error) {
+      console.error(`Room ${room.code}: reducer failed`, error);
+      await this.schedule(room, sockets.size);
+      return;
+    }
     if (result.fault)
       console.error(`Room ${room.code}: game dropped after an engine error`, result.fault);
     if (conn) for (const reply of result.replies) send(conn, reply);

@@ -12,7 +12,7 @@ export function RoomFrame({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex h-dvh max-w-[430px] min-w-0 flex-col gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3">
+    <main className="mx-auto flex h-dvh max-w-[430px] min-w-0 flex-col gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <header className="flex shrink-0 items-center gap-2 pr-14">
         <div className="min-w-0 flex-1">
           <p className="text-xs tracking-widest text-muted uppercase">Room</p>

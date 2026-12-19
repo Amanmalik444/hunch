@@ -1,7 +1,7 @@
 import { CloseCode } from "@mwp/core";
 import type { RoomSnapshot } from "@mwp/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HEARTBEAT_MS, RESYNC_TIMEOUT_MS, RoomClient } from "./client.ts";
+import { HEARTBEAT_MS, LEAVE_TIMEOUT_MS, RESYNC_TIMEOUT_MS, RoomClient } from "./client.ts";
 import type { SeatCredentials, SeatStore, SocketHandlers } from "./client.ts";
 
 class FakeSocket {
@@ -182,15 +182,45 @@ describe("RoomClient seats", () => {
     expect(client.getState().notice?.seq).toBe(5);
   });
 
-  it("leaves at once, even before the server confirms", () => {
+  it("waits for the server to confirm a leave", () => {
     const seat = seated();
     const { client, store, socket } = setup(seat);
     socket.connect();
     socket.receive(snapshot(seat.playerId));
-    client.leave();
+    expect(client.leave()).toBe(true);
     expect(socket.types()).toContain("LEAVE_ROOM");
+    expect(client.getState()).toMatchObject({ status: "online", leaving: true, seat: "seated" });
+    socket.drop(CloseCode.left);
     expect(client.getState()).toMatchObject({ status: "ended", ended: "left", snapshot: null });
     expect(store.load("ABCD")).toBeNull();
+  });
+
+  it("keeps the player seated when leave cannot be sent", () => {
+    const seat = seated();
+    const { client, store } = setup(seat);
+    expect(client.leave()).toBe(false);
+    expect(client.getState()).toMatchObject({
+      status: "connecting",
+      leaving: false,
+      seat: "joining",
+    });
+    expect(store.load("ABCD")).toEqual(seat);
+  });
+
+  it("reconnects and retries leave if the server never confirms", () => {
+    const seat = seated();
+    const { client, socket, sockets } = setup(seat);
+    socket.connect();
+    socket.receive(snapshot(seat.playerId));
+    client.leave();
+    vi.advanceTimersByTime(LEAVE_TIMEOUT_MS);
+    const retry = sockets[1];
+    expect(retry).toBeDefined();
+    expect(client.getState()).toMatchObject({ status: "reconnecting", leaving: true });
+    retry?.connect();
+    expect(retry?.last()).toMatchObject({ type: "LEAVE_ROOM" });
+    retry?.drop(CloseCode.left);
+    expect(client.getState()).toMatchObject({ status: "ended", ended: "left", leaving: false });
   });
 
   it("ignores malformed frames and snapshots for someone else", () => {
@@ -280,10 +310,23 @@ describe("RoomClient liveness", () => {
     expect(socket.reconnects).toBe(1);
   });
 
-  it("reconnects straight away when foregrounded while closed", () => {
-    const { client, socket } = setup(seated());
+  it("replaces a closed socket after foregrounding instead of waiting through backoff", () => {
+    const { client, socket, sockets } = setup(seated());
+    socket.connect();
+    socket.drop(1006);
     client.foreground();
-    expect(socket.reconnects).toBe(1);
+    expect(sockets).toHaveLength(1);
+    vi.advanceTimersByTime(2_000);
+    expect(sockets).toHaveLength(2);
+    expect(client.getState().status).toBe("reconnecting");
+  });
+
+  it("replaces the initial closed socket after foreground debounce", () => {
+    const { client, socket, sockets } = setup(seated());
+    client.foreground();
+    expect(socket.reconnects).toBe(0);
+    vi.advanceTimersByTime(2_000);
+    expect(sockets).toHaveLength(2);
   });
 
   it("estimates the server clock from the fastest PONG", () => {

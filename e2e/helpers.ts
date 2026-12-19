@@ -1,5 +1,18 @@
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page, WebSocket as PageSocket } from "@playwright/test";
+
+const contexts = new Set<BrowserContext>();
+const bots = new Set<WebSocket>();
+
+test.afterEach(async () => {
+  for (const bot of bots) {
+    if (bot.readyState < WebSocket.CLOSING) bot.close();
+  }
+  bots.clear();
+  const opened = [...contexts];
+  contexts.clear();
+  await Promise.all(opened.map((context) => context.close()));
+});
 
 export interface Player {
   context: BrowserContext;
@@ -35,10 +48,16 @@ export async function open(page: Page, path = "/"): Promise<void> {
 
 export async function newPlayer(browser: Browser): Promise<Player> {
   const context = await browser.newContext();
+  contexts.add(context);
   const page = await context.newPage();
   const frames: string[] = [];
   recordFrames(page, frames);
   return { context, page, frames };
+}
+
+export async function closePlayer(player: Player): Promise<void> {
+  contexts.delete(player.context);
+  await player.context.close();
 }
 
 export async function setName(page: Page, name: string): Promise<void> {
@@ -110,6 +129,10 @@ export async function smallTargets(page: Page): Promise<string[]> {
 /** A headless seat over a raw socket, for filling a room without more browsers. */
 export async function seatBot(baseURL: string, code: string, nickname: string) {
   const socket = new WebSocket(`${baseURL.replace(/^http/, "ws")}/parties/room-server/${code}`);
+  bots.add(socket);
+  socket.addEventListener("close", () => {
+    bots.delete(socket);
+  });
   await new Promise<void>((resolve, reject) => {
     socket.addEventListener("open", () => {
       resolve();

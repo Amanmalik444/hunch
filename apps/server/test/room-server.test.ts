@@ -57,6 +57,10 @@ describe("worker routes", () => {
   });
 
   it("closes sockets for rooms that were never created", async () => {
+    const staleCode = "ZZZW";
+    await runInDurableObject(stubFor(staleCode), (_: RoomServer, state) => {
+      state.storage.kv.put("stale", { value: true });
+    });
     const speaking = await connect("ZZZZ");
     const sentAt = Date.now();
     speaking.send({ type: "PING", sentAt });
@@ -65,6 +69,12 @@ describe("worker routes", () => {
 
     const silent = await connect("ZZZY");
     expect(await silent.closeCode()).toBe(CloseCode.roomGone);
+    const stale = await connect(staleCode);
+    expect(await stale.closeCode()).toBe(CloseCode.roomGone);
+    const cleared = await runInDurableObject(stubFor(staleCode), (_: RoomServer, state) =>
+      state.storage.kv.get("stale"),
+    );
+    expect(cleared).toBeUndefined();
   });
 });
 

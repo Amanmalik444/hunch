@@ -321,12 +321,12 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
     - Defensive `useWakeLock` hook (`try/catch`, re-acquire on `visibilitychange`).
   - [x] Build Landing Screen (`Create Room` / `Join 4-Letter Code`) and shared **Lobby Lounge UI** (one-tap WhatsApp invite link, local DiceBear avatar shuffle, player readiness ring, game selector carousel, Host Drawer).
 - **2.3 Review & Test**
-  - [ ] Copilot review for race conditions, duplicate sockets per player, session hijacking, and memory leaks.
-  - [x] Write Vitest + `@cloudflare/vitest-plugin` tests covering: seat reclaim, host migration, duplicate connections, invalid Zod payloads, and `evictDurableObject` SQLite hibernation recovery. (core reducer 32, Workers runtime 15, `RoomClient` 15.)
-  - [x] Add multi-context browser tests for visibility/reconnect behavior and simulated offline/reconnect transitions. (`e2e/room.spec.ts`, `e2e/layout.spec.ts`: create/join/ready, reload reclaim, leave, kick + rejoin, host transfer, second-tab takeover, offline/online + `visibilitychange` resync, unknown room, token-free frames, 12-seat lobby and Landing at `375x667` and `390x844`.)
+  - [x] Copilot review for race conditions, duplicate sockets per player, session hijacking, and memory leaks.
+  - [x] Write Vitest + `@cloudflare/vitest-plugin` tests covering: seat reclaim, host migration, duplicate connections, invalid Zod payloads, and `evictDurableObject` SQLite hibernation recovery. (core 39, Workers runtime 15, `RoomClient` 18.)
+  - [x] Add multi-context browser tests for visibility/reconnect behavior and simulated offline/reconnect transitions. (`e2e/room.spec.ts`, `e2e/layout.spec.ts`: create/join/ready, reload reclaim, leave acknowledgement/retry, kick + rejoin, host transfer, second-tab takeover, offline/online + `visibilitychange` resync, unknown room, token-free frames, 12-seat lobby and Landing at `375x667` and `390x844`; contexts and bot sockets close after each test.)
 - **2.4 Phase 2 Ship Gate**
   - [ ] All server + client tests pass in CI.
-  - [ ] Copilot review confirms session-token checks, idempotent reclaim, per-socket state projection, and Section 7 compliance.
+  - [x] Copilot review confirms session-token checks, idempotent reclaim, per-socket state projection, and Section 7 compliance.
   - Optional external validation: **5-Phone Chaos Test** with screen locks, app switching, and network loss. It can reveal real-device behavior that browser simulation cannot guarantee.
 
 ---
@@ -337,43 +337,43 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
 
 #### Phase 3A — Blueprint, Pure Engine & Original Word Packs (Zero UI)
 
-- [ ] **Plan:** Document FSM (`LOBBY -> ROLE_PEEK -> CLUE_ROUND -> DISCUSSION_VOTE -> TIE_BREAK -> IMPOSTER_STEAL -> ROUND_RESULT`) and exact rules for all 3 modes:
+- [x] **Plan:** Document FSM (`LOBBY -> ROLE_PEEK -> CLUE_ROUND -> DISCUSSION_VOTE -> TIE_BREAK -> IMPOSTER_STEAL -> ROUND_RESULT`) and exact rules for all 3 modes:
   1. **16-Word Grid** (_Chameleon-style:_ 4x4 topic grid visible to all; Flock knows the secret coordinate, Black Sheep does not).
   2. **Close-Word Spy** (_Undercover-style:_ Flock gets Word A e.g. "Chai", Spy gets closely related Word B e.g. "Filter Coffee" — neither knows for sure who has the odd word).
   3. **Blind Sheep** (_Classic Blacksheep / Mr. White:_ Flock gets secret word + category; Black Sheep gets blank card).
-- [ ] **Auto-Scaling Rules:** 3–6 players = 1 imposter default; 7–10+ players = host toggle for 2 imposters (or 1 Close-Word Spy + 1 Blind Sheep).
-- [ ] **Curate Original Content (`packages/games/odd-wool/data/`):**
-  - [ ] 300+ original Indian & global word sets across 6+ categories (Bollywood, Cricket, Indian Street Food, Everyday Desi Life, Cities & Travel, Pop Culture & Tech) covering both 16-word grids and close-word pairs.
-  - [ ] Support custom inside-joke pack paste input per room.
-- [ ] **Implement Engine (`packages/games/odd-wool/`):** Pure `GameModule` implementation, Web Crypto shuffling, idempotent voting, tie-break handling, caught-imposter final guess steal, score tracking across rounds.
-- [ ] **Security & Unit Tests (Vitest):**
-  - [ ] Test all 3 modes at 3, 5, 7, and 10 players.
-  - [ ] Test tied votes, host force-advance, duplicate vote taps, and caught-imposter correct vs. wrong final guess.
-  - [ ] **Mandatory Zero-Leak Privacy Test:** Assert serialized `projectStateForPlayer(state, blackSheepId)` NEVER contains the secret word or coordinate in Grid/Blind modes, and never leaks who else is Flock vs. Spy.
-- [ ] Copilot review of engine and tests passed.
+- [x] **Auto-Scaling Rules:** 3–6 players = 1 imposter default; 7–10+ players = host toggle for 2 imposters (or 1 Close-Word Spy + 1 Blind Sheep).
+- [x] **Curate Original Content (`packages/games/odd-wool/data/`):**
+  - [x] 300+ original Indian & global word sets across 6+ categories (Bollywood, Cricket, Indian Street Food, Everyday Desi Life, Cities & Travel, Pop Culture & Tech) covering both 16-word grids and close-word pairs.
+  - [x] Support custom inside-joke pack paste input per room.
+- [x] **Implement Engine (`packages/games/odd-wool/`):** Pure `GameModule` implementation, Web Crypto shuffling, idempotent voting, tie-break handling, caught-imposter final guess steal, score tracking across rounds.
+- [x] **Security & Unit Tests (Vitest):**
+  - [x] Test all 3 modes at 3, 5, 7, and 10 players.
+  - [x] Test tied votes, host force-advance, duplicate vote taps, and caught-imposter correct vs. wrong final guess.
+  - [x] **Mandatory Zero-Leak Privacy Test:** Assert serialized `projectStateForPlayer(state, blackSheepId)` NEVER contains the secret word or coordinate in Grid/Blind modes, and never leaks who else is Flock vs. Spy.
+- [x] Copilot review of engine and tests passed.
 
 #### Phase 3B — UI, Characters, Mascot, Animations & Audio
 
-- [ ] Create custom SVG role cards (_Flock Member_ vs. _Black Sheep_) and a reactive **Black Sheep SVG Mascot** with all 5 states (`idle`, `peeking`, `thinking`, `sweating` during vote, `caught`/`smug_victory`).
-- [ ] Build portrait mobile screens (`100dvh`, zero scroll):
-  - [ ] Mode & pack selector inside Lobby settings.
-  - [ ] `PressToRevealCard` showing secret word / coordinate / blank imposter card + clue-order starter badge.
-  - [ ] Crisp 4x4 tap-to-inspect topic grid (for _16-Word Grid_ mode).
-  - [ ] One-tap avatar voting screen with live "X/5 voted" counter (choices hidden until all lock in).
-  - [ ] Suspenseful sequential vote-reveal animation (`motion/react` + `voteLock` / `revealCaught` SFX).
-  - [ ] High-tension **Black Sheep Final Word Steal** spotlight screen with countdown ring.
-  - [ ] Round summary + scoreboard + one-tap **Play Again / Switch Mode**.
-- [ ] Copilot mobile UX and performance review passed.
+- [x] Create custom SVG role emblems (_Flock Member_, _Black Sheep_, and neutral Close-Word role) and a reactive **Black Sheep SVG Mascot** with `idle`, `peeking`, `thinking`, `sweating`, `caught`, and `victory` states.
+- [x] Build portrait mobile screens (`100dvh`, zero unintended page scroll):
+  - [x] Mode & pack selector inside Lobby settings.
+  - [x] `PressToRevealCard` showing secret word / coordinate / blank imposter card + first-clue badge.
+  - [x] Crisp 4x4 tap-to-inspect topic grid (for _16-Word Grid_ mode).
+  - [x] One-tap avatar voting screen with live vote count (choices hidden until all lock in).
+  - [x] Sequential vote-reveal animation (`motion/react` + `voteLock` / `revealCaught` SFX).
+  - [x] High-tension **Black Sheep Final Word Steal** spotlight with a server-synced countdown.
+  - [x] Round summary + scoreboard + one-tap **Play Again / Switch Mode**.
+- [x] Copilot mobile UX and performance review passed.
 
 #### Phase 3C — Automated E2E & Real-Device WhatsApp Playtesting
 
-- [ ] Write Playwright E2E test (`e2e/odd-wool.spec.ts`) spinning up **5 isolated mobile contexts (`390x844`)**, playing a full round of each mode, asserting no secret word appears in the imposter DOM/network payloads, and verifying "Play Again".
-- [ ] Deploy Game 1 to Cloudflare Workers Free tier.
+- [x] Write Playwright E2E test (`e2e/odd-wool.spec.ts`) spinning up **5 isolated mobile contexts (`390x844`)**, playing a full round of each mode, asserting private role/word projections in DOM/network frames, and verifying "Play Again". Add 375x667 overflow and touch-target coverage through the full round.
+- [x] Deploy Game 1 to Cloudflare Workers Free tier.
 - Optional external validation: play sessions with friends across physical iOS/Android devices and WhatsApp calls; log any feedback separately.
 
 #### Phase 3D — Polish Sprint & Game 1 Ship Gate
 
-- [ ] Resolve all blocking defects found by automated tests and Copilot review; document known limitations or non-blocking polish work.
+- [x] Resolve all blocking defects found by automated tests and Copilot review; document known limitations or non-blocking polish work.
 - [ ] **COPILOT SHIP GATE:** Privacy tests, full-round multi-context E2E for all modes, required CI checks, and Copilot review pass. **DO NOT START PHASE 4 UNTIL CHECKED.**
 - Optional external validation: confirm call quality, physical-device behavior, and subjective polish with players.
 
@@ -482,14 +482,14 @@ Build sequentially using the same Plan -> Engine + Privacy Tests -> UI/Motion/Au
 
 Copilot runs the applicable checks and reviews every change against this list before marking a task or Ship Gate complete. Record exact commands and results in the Session Log. Independent human or Copilot review may be requested later, but is not a prerequisite to merge or progress.
 
-- [ ] **No Secret Leaks:** No unprojected `fullState` ever crosses the WebSocket; automated privacy tests verify unauthorized client payloads.
-- [ ] **No Race Conditions:** Duplicate clicks, out-of-phase events, and stale reconnects are rejected or handled idempotently; cover relevant cases with tests.
-- [ ] **Mobile Ergonomics:** Browser tests cover `375x667`; no unintended overflow; `48px+` thumb-zone buttons; safe-area insets respected.
-- [ ] **Animation & Audio Craft:** Only `transform`/`opacity` animated; `reducedMotion="user"` active; playable on mute; no unnecessary audio asset bloat.
-- [ ] **$0 & Portability Hygiene:** No paid/card-gated services added; zero Cloudflare imports inside `packages/games/*`; `wrangler types --check` clean when applicable; Web Crypto used instead of `Math.random()`.
-- [ ] **Tests & Build:** Relevant unit/integration/browser tests, typecheck, lint, and build pass; failures or unavailable checks are reported explicitly and not counted as passing.
-- [ ] **Copilot Review:** Inspect the complete task diff for regressions, missed edge cases, and invariant violations; resolve blocking findings before checking off work.
-- [ ] **Blueprint Updated:** Relevant progress checkboxes and Session Log entry updated in `MASTER_BLUEPRINT.md`.
+- [x] **No Secret Leaks:** No unprojected `fullState` ever crosses the WebSocket; automated privacy tests verify unauthorized client payloads.
+- [x] **No Race Conditions:** Duplicate clicks, out-of-phase events, and stale reconnects are rejected or handled idempotently; cover relevant cases with tests.
+- [x] **Mobile Ergonomics:** Browser tests cover `375x667`; no unintended overflow; `48px+` thumb-zone buttons; safe-area insets respected.
+- [x] **Animation & Audio Craft:** Only `transform`/`opacity` animated; `reducedMotion="user"` active; playable on mute; no unnecessary audio asset bloat.
+- [x] **$0 & Portability Hygiene:** No paid/card-gated services added; zero Cloudflare imports inside `packages/games/*`; `wrangler types --check` clean when applicable; Web Crypto used instead of `Math.random()`.
+- [x] **Tests & Build:** Relevant unit/integration/browser tests, typecheck, lint, and build pass; failures or unavailable checks are reported explicitly and not counted as passing.
+- [x] **Copilot Review:** Inspect the complete task diff for regressions, missed edge cases, and invariant violations; resolve blocking findings before checking off work.
+- [x] **Blueprint Updated:** Relevant progress checkboxes and Session Log entry updated in `MASTER_BLUEPRINT.md`.
 
 ---
 
@@ -524,3 +524,4 @@ Copilot runs the applicable checks and reviews every change against this list be
 - `2026-12-19` | `Phase 0.4` | Completed: recorded the maintainer's confirmation that the optional two-phone ping check passed; Phase 0 automated checks and free deployment checks are complete. | Tests: CI and live HTTP/WSS checks are recorded above; physical-device result is maintainer-reported. | Next Step: plan Phase 1. | Blockers/Notes: physical-device checks are optional and do not block progress.
 - `2026-12-19` | `Phase 1` | Completed: shared UI kit, locally generated avatars, CC0 sprites, procedural sound, tap-to-start opening, and `/dev/kit`; reviewed against Section 7. No new game or socket state crosses the wire. | Tests: `pnpm typecheck && pnpm lint && pnpm test && pnpm format:check && pnpm build` passed (9 tests). Playwright verified opening keyboard/skip, mute persistence, reduced-motion invite entry and ping, card hold/keyboard, drawer Escape, sprites, and 48px controls without overflow at 375×667 and 390×844. Measured text contrast: 6.27:1 or better for the checked pairs. | Next Step: shared room platform (Phase 2). | Blockers/Notes: browser checks do not establish physical-device frame rate, vibration, or WhatsApp audio behavior. Phase 1 verified locally, not deployed.
 - `2026-12-19` | `Blueprint process` | Completed: replaced blocking human ship gates with Copilot verification gates and optional external validation; updated progress criteria and the Copilot pre-PR checklist. | Tests: Documentation-only change; no test run required. | Next Step: start Phase 1.1 using the Copilot plan/implement/test/review workflow. | Blockers/Notes: optional real-device and independent reviews remain available on request.
+- `2026-12-19` | `Phase 2 and Phase 3` | Completed: hardened leave/reconnect/unknown-room handling, registered and integrated Odd Wool with three modes, private role cards, scoring/replay, and custom pack settings; reviewed against Section 7. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (151 tests), `pnpm format:check`, `pnpm build`, `pnpm cf-typecheck`, and `pnpm exec playwright test --workers=1` (15 tests) pass. Live smoke test verified health, stage asset, three-player WebSocket start at `peek`, and no session-token leakage. Deployed version `0f2de27d-09b9-4984-9114-c3089a031b25`. | Next Step: push to `main`, confirm GitHub CI, then close Phase 2 and Game 1 Ship Gates. | Blockers/Notes: CI confirmation remains pending; physical-device WhatsApp playtesting is optional. Build warns that the main client chunk is 510.86 kB; Odd Wool is separately lazy-loaded (12.57 kB).

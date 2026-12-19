@@ -43,6 +43,15 @@ function autoJoinRequested(): boolean {
   );
 }
 
+export function consumeAutoJoin(): void {
+  const state: unknown = history.state;
+  const next =
+    typeof state === "object" && state !== null
+      ? { ...state, autoJoin: false }
+      : { autoJoin: false };
+  history.replaceState(next, "", location.href);
+}
+
 export function useRoute(): Route {
   const path = useSyncExternalStore(subscribe, currentPath);
   return parseRoute(path, autoJoinRequested());

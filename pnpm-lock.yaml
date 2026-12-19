@@ -44,6 +44,9 @@ importers:
       '@mwp/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@mwp/odd-wool':
+        specifier: workspace:*
+        version: link:../../packages/games/odd-wool
       partyserver:
         specifier: 0.5.10
         version: 0.5.10(@cloudflare/workers-types@5.20261216.1)
@@ -66,6 +69,9 @@ importers:
       '@mwp/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@mwp/odd-wool':
+        specifier: workspace:*
+        version: link:../../packages/games/odd-wool
       '@mwp/ui':
         specifier: workspace:*
         version: link:../../packages/ui

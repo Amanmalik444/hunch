@@ -42,12 +42,14 @@ export function RoomMenu({
   open,
   snapshot,
   send,
+  leaving,
   onClose,
   onLeave,
 }: {
   open: boolean;
   snapshot: RoomSnapshot;
   send: (message: RoomClientMessage) => void;
+  leaving: boolean;
   onClose: () => void;
   onLeave: () => void;
 }) {
@@ -146,12 +148,13 @@ export function RoomMenu({
         <button
           type="button"
           className={`${row} ${confirm === "leave" ? "border-alert-coral text-alert-coral" : ""}`}
+          disabled={leaving}
           onClick={() => {
             if (confirm === "leave") onLeave();
             else setConfirm("leave");
           }}
         >
-          {confirm === "leave" ? "Tap again to leave" : "Leave room"}
+          {leaving ? "Leaving…" : confirm === "leave" ? "Tap again to leave" : "Leave room"}
         </button>
       </div>
     </HostDrawer>

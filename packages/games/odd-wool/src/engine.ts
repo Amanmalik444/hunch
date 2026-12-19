@@ -483,6 +483,18 @@ function projectStateForPlayer(state: OddWoolState, playerId: string): OddWoolVi
     order: [...state.order],
     turn: state.turn,
     endsAt: state.endsAt,
+    durationMs:
+      state.phase === "peek"
+        ? PEEK_MS
+        : state.phase === "clues"
+          ? state.clueMs
+          : state.phase === "vote"
+            ? state.voteMs
+            : state.phase === "tiebreak"
+              ? TIEBREAK_MS
+              : state.phase === "steal"
+                ? STEAL_MS
+                : 0,
     topic: state.topic,
     grid: state.grid && [...state.grid],
     me: card(state, own(state.imposters, playerId)),

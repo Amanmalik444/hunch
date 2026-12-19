@@ -1,5 +1,5 @@
 import { PlayerProfile } from "@mwp/core";
-import type { JsonValue, RoomClientMessage, RoomSnapshot } from "@mwp/core";
+import type { HostCommand, JsonValue, RoomClientMessage, RoomSnapshot } from "@mwp/core";
 import { AvatarRing, MascotFrame } from "@mwp/ui";
 import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ import { StatusPill } from "../components/StatusPill.tsx";
 import { Toasts } from "../components/Toasts.tsx";
 import type { ToastItem } from "../components/Toasts.tsx";
 import { findGame } from "../games/catalog.ts";
-import { navigate } from "../lib/router.ts";
+import { consumeAutoJoin, navigate } from "../lib/router.ts";
 import { useSound } from "../lib/sound.tsx";
 import { loadProfile, saveProfile } from "../lib/storage.ts";
 import { describeError, describeNotice } from "../lib/text.ts";
@@ -114,10 +114,12 @@ function GameArea({
   snapshot,
   clockOffsetMs,
   act,
+  command,
 }: {
   snapshot: RoomSnapshot;
   clockOffsetMs: number;
   act: (action: JsonValue) => void;
+  command: (action: HostCommand) => void;
 }) {
   const game = snapshot.game;
   if (!game) return null;
@@ -149,6 +151,7 @@ function GameArea({
         isHost={snapshot.hostId === snapshot.selfId}
         clockOffsetMs={clockOffsetMs}
         act={act}
+        command={command}
       />
     </Suspense>
   );
@@ -159,16 +162,29 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
   const [menu, setMenu] = useState(false);
   const [offlineTap, setOfflineTap] = useState(0);
   const { snapshot, status, ended, seat, error, notice } = state;
+  const [shouldAutoJoin] = useState(() => autoJoin && seat === "needs_join");
   useWakeLock(snapshot?.game !== null && snapshot?.game !== undefined && !snapshot.game.over);
 
   const autoJoined = useRef(false);
   useEffect(() => {
-    if (!autoJoin || autoJoined.current || seat !== "needs_join" || ended !== null) return;
+    if (
+      !shouldAutoJoin ||
+      autoJoined.current ||
+      seat !== "needs_join" ||
+      ended !== null ||
+      error !== null
+    )
+      return;
     const profile = loadProfile();
     if (!profile) return;
     autoJoined.current = true;
+    consumeAutoJoin();
     client.join(profile);
-  }, [autoJoin, seat, ended, client]);
+  }, [shouldAutoJoin, seat, ended, error, client]);
+
+  useEffect(() => {
+    if (ended === "left") home();
+  }, [ended]);
 
   function send(message: RoomClientMessage) {
     if (!client.send(message)) setOfflineTap((count) => count + 1);
@@ -202,12 +218,9 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
     );
   }
   if (ended === "kicked" || ended === "left") {
+    if (ended === "left") return null;
     return (
-      <Notice
-        code={code}
-        title={ended === "kicked" ? "The host removed you" : "You left the room"}
-        body="You can join again any time."
-      >
+      <Notice code={code} title="The host removed you" body="You can join again any time.">
         <button
           type="button"
           className={button.primary}
@@ -269,6 +282,9 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
             act={(action) => {
               send({ type: "GAME_ACTION", action });
             }}
+            command={(action) => {
+              send({ type: "HOST_COMMAND", action });
+            }}
           />
         </RoomFrame>
       ) : (
@@ -278,12 +294,12 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
         open={menu}
         snapshot={snapshot}
         send={send}
+        leaving={state.leaving}
         onClose={() => {
           setMenu(false);
         }}
         onLeave={() => {
-          client.leave();
-          home();
+          if (!client.leave()) setOfflineTap((count) => count + 1);
         }}
       />
       <Toasts items={toasts} />

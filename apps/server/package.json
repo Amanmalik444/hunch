@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@mwp/core": "workspace:*",
+    "@mwp/odd-wool": "workspace:*",
     "partyserver": "0.5.10",
     "zod": "4.6.7"
   },

@@ -11,6 +11,8 @@ import type {
 export const HEARTBEAT_MS = 25_000;
 export const MAX_MISSED_PONGS = 3;
 export const RESYNC_TIMEOUT_MS = 4_000;
+export const LEAVE_TIMEOUT_MS = 4_000;
+const RECONNECT_DEBOUNCE_MS = 2_000;
 const CLOCK_SAMPLES = 5;
 
 export interface SocketHandlers {
@@ -55,6 +57,7 @@ export interface RoomError {
 export interface RoomClientState {
   readonly status: ConnectionStatus;
   readonly ended: EndReason | null;
+  readonly leaving: boolean;
   readonly seat: SeatStatus;
   readonly snapshot: RoomSnapshot | null;
   /** Add to `Date.now()` to estimate server time. */
@@ -89,6 +92,8 @@ export class RoomClient {
   private profile: PlayerProfile | null = null;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private watchdog: ReturnType<typeof setTimeout> | undefined;
+  private leaveTimeout: ReturnType<typeof setTimeout> | undefined;
+  private foregroundRestart: ReturnType<typeof setTimeout> | undefined;
   private awaitingPong = false;
   private missedPongs = 0;
   private errors = 0;
@@ -106,6 +111,7 @@ export class RoomClient {
     this.state = {
       status: "connecting",
       ended: null,
+      leaving: false,
       seat: this.seat?.joined ? "joining" : "needs_join",
       snapshot: null,
       clockOffsetMs: 0,
@@ -147,6 +153,8 @@ export class RoomClient {
     this.generation++;
     clearInterval(this.heartbeat);
     clearTimeout(this.watchdog);
+    clearTimeout(this.leaveTimeout);
+    clearTimeout(this.foregroundRestart);
     const socket = this.socket;
     this.socket = null;
     socket?.close();
@@ -172,9 +180,16 @@ export class RoomClient {
     return true;
   }
 
-  leave(): void {
-    this.send({ type: "LEAVE_ROOM" });
-    this.endSeat("left");
+  leave(): boolean {
+    if (!this.send({ type: "LEAVE_ROOM" })) return false;
+    this.update({ leaving: true });
+    clearTimeout(this.leaveTimeout);
+    this.leaveTimeout = setTimeout(() => {
+      if (!this.state.leaving) return;
+      this.update({ status: "reconnecting" });
+      this.restartSocket();
+    }, LEAVE_TIMEOUT_MS);
+    return true;
   }
 
   /** Reconnects after a terminal close: takes the seat back from another tab, or rejoins after a kick. */
@@ -189,7 +204,11 @@ export class RoomClient {
     const socket = this.socket;
     if (!socket || this.state.status === "ended") return;
     if (!socket.isOpen()) {
-      socket.reconnect();
+      this.update({ status: "reconnecting" });
+      clearTimeout(this.foregroundRestart);
+      this.foregroundRestart = setTimeout(() => {
+        if (this.socket && !this.socket.isOpen()) this.restartSocket();
+      }, RECONNECT_DEBOUNCE_MS);
       return;
     }
     this.send({ type: "PING", sentAt: Date.now() });
@@ -209,7 +228,7 @@ export class RoomClient {
 
   private hello(): void {
     const seat = this.seat;
-    if (!seat || !this.socket?.isOpen()) return;
+    if (!seat || !this.socket?.isOpen() || this.state.leaving) return;
     const tab: TabAttempt = { id: this.tabId, attempt: Math.max(this.opens, 1) };
     if (seat.joined) {
       this.send({
@@ -233,7 +252,8 @@ export class RoomClient {
     this.missedPongs = 0;
     this.update({ status: "online", ended: null });
     this.send({ type: "PING", sentAt: Date.now() });
-    this.hello();
+    if (this.state.leaving) this.send({ type: "LEAVE_ROOM" });
+    else this.hello();
   }
 
   private onMessage(data: string): void {
@@ -262,6 +282,10 @@ export class RoomClient {
       case "ERROR": {
         const error = { id: ++this.errors, reason: message.reason, detail: message.detail ?? null };
         if (message.reason === "seat_not_found" || message.reason === "invalid_session") {
+          if (this.state.leaving) {
+            this.endSeat("left");
+            return;
+          }
           this.seat = null;
           this.store.forget(this.code);
           this.update({ seat: "needs_join", snapshot: null, error });
@@ -317,9 +341,22 @@ export class RoomClient {
   }
 
   private endSeat(ended: Exclude<EndReason, "replaced">): void {
+    clearTimeout(this.leaveTimeout);
     this.seat = null;
     this.store.forget(this.code);
-    this.update({ status: "ended", ended, seat: "needs_join", snapshot: null, notice: null });
+    this.update({
+      status: "ended",
+      ended,
+      leaving: false,
+      seat: "needs_join",
+      snapshot: null,
+      notice: null,
+    });
+  }
+
+  private restartSocket(): void {
+    this.stop();
+    this.start();
   }
 
   private beat(): void {

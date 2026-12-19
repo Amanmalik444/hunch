@@ -9,6 +9,8 @@ export const partySocketFactory: SocketFactory = (code, handlers) => {
     host: location.host,
     party: "room-server",
     room: code,
+    minReconnectionDelay: 500,
+    reconnectionDelayGrowFactor: 1.5,
     maxReconnectionDelay: 8_000,
     connectionTimeout: 6_000,
     shouldReconnectOnClose: (event) => !isTerminalClose(event.code),
