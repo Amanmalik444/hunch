@@ -443,13 +443,26 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
     const secret = players.map(latest).find((projection) => projection?.view.me.role === "flock")
       ?.view.me.word;
     if (!secret) throw new Error("Flock secret was missing");
-    await sheepPage.page.getByRole("button", { name: `Guess ${secret}`, exact: true }).click();
+    const fullMotion = players.find((player) => player !== sheepPage);
+    if (!fullMotion) throw new Error("Full-motion player was missing");
+    await fullMotion.page.emulateMedia({ reducedMotion: "no-preference" });
+    await sheepPage.page
+      .getByRole("button", { name: /^Guess / })
+      .filter({ hasNotText: secret })
+      .first()
+      .click();
     await Promise.all(
       players.map((player) =>
         expect(player.page.getByRole("heading", { name: "Round reveal" })).toBeVisible(),
       ),
     );
     for (const player of players) {
+      const reveal = player.page.getByTestId("caught-reveal");
+      await expect(reveal).toBeVisible();
+      await expect(
+        player.page.getByRole("heading", { name: "The Flock caught the Black Sheep." }),
+      ).toBeInViewport();
+      await expect(reveal.locator("svg")).toHaveCount(player === fullMotion ? 4 : 2);
       await expectNoOverflow(player.page);
       expect(await smallTargets(player.page)).toEqual([]);
     }

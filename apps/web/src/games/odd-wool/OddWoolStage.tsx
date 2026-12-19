@@ -10,8 +10,8 @@ import {
   AvatarImage,
   haptic,
 } from "@mwp/ui";
-import { m } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { m, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { button } from "../../components/RoomFrame.tsx";
 import { useSound } from "../../lib/sound.tsx";
@@ -104,12 +104,20 @@ function BlackSheepMascot({ mood }: { mood: MascotMood }) {
       viewBox="0 0 120 90"
       className="mx-auto h-16 w-24"
       aria-hidden="true"
-      animate={{
-        y: mood === "peeking" ? -3 : 0,
-        rotate: mood === "sweating" ? 4 : mood === "caught" ? -8 : 0,
-        scale: mood === "victory" ? 1.08 : mood === "caught" ? 0.94 : 1,
-      }}
-      transition={{ type: "spring", stiffness: 340, damping: 24 }}
+      animate={
+        mood === "caught"
+          ? { y: [0, 3, 0], rotate: [0, -12, -8], scale: [1, 0.89, 0.94] }
+          : {
+              y: mood === "peeking" ? -3 : 0,
+              rotate: mood === "sweating" ? 4 : 0,
+              scale: mood === "victory" ? 1.08 : 1,
+            }
+      }
+      transition={
+        mood === "caught"
+          ? { duration: 0.78, times: [0, 0.18, 1], ease: "easeOut" }
+          : { type: "spring", stiffness: 340, damping: 24 }
+      }
     >
       <path
         d="M25 67c-13 0-19-9-16-19-7-10 0-22 11-22 2-13 17-18 27-9 10-10 26-7 31 5 15-5 27 5 25 17 12 7 11 25-2 29-8 12-24 13-34 5-11 9-27 8-35-1-3 3-8 5-13 5Z"
@@ -152,6 +160,122 @@ function BlackSheepMascot({ mood }: { mood: MascotMood }) {
       )}
       {mood === "sweating" && <path d="M99 24q10 14 0 16t0-16Z" fill="var(--color-order-cyan)" />}
     </m.svg>
+  );
+}
+
+const caughtSparks = [
+  { kind: "rect", x: 35.8, y: 48, size: 8.4, rotate: -113, fill: "var(--color-wool-gold)" },
+  { kind: "dot", x: 60.7, y: 28.2, size: 3.6, rotate: 0, fill: "var(--color-ok)" },
+  { kind: "rect", x: 110, y: 18, size: 6.8, rotate: -45, fill: "var(--color-ivory)" },
+  { kind: "dot", x: 159.3, y: 28.2, size: 3.6, rotate: 0, fill: "var(--color-ok)" },
+  { kind: "rect", x: 184.2, y: 48, size: 8.4, rotate: 23, fill: "var(--color-wool-gold)" },
+  { kind: "dot", x: 186.1, y: 80.8, size: 3.2, rotate: 0, fill: "var(--color-wool-gold)" },
+  { kind: "dot", x: 33.9, y: 80.8, size: 3.2, rotate: 0, fill: "var(--color-wool-gold)" },
+] as const;
+
+// Layers from docs/asset-handoff/motion/layers, centred on the 220x132 sheep slot.
+function CaughtReveal({ children }: { children: ReactNode }) {
+  const reduceMotion = useReducedMotion();
+  const layer = "pointer-events-none absolute top-1/2 left-1/2 h-[132px] w-[220px] -translate-1/2";
+  return (
+    <div className="relative mx-auto grid h-24 w-24 place-items-center" data-testid="caught-reveal">
+      <m.svg
+        viewBox="0 0 220 132"
+        className={layer}
+        aria-hidden="true"
+        initial={{ opacity: reduceMotion ? 1 : 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.14, duration: 0.64 }}
+      >
+        <ellipse
+          cx="110"
+          cy="66"
+          rx="60"
+          ry="39"
+          fill="none"
+          stroke="var(--color-wool-gold)"
+          strokeWidth="2"
+          strokeOpacity="0.4"
+          strokeDasharray="6 6"
+        />
+        <ellipse
+          cx="110"
+          cy="66"
+          rx="52"
+          ry="33"
+          fill="none"
+          stroke="var(--color-ok)"
+          strokeWidth="1.5"
+          strokeOpacity="0.28"
+        />
+      </m.svg>
+      {!reduceMotion && (
+        <>
+          <svg viewBox="0 0 220 132" className={layer} aria-hidden="true">
+            <m.ellipse
+              cx="110"
+              cy="66"
+              rx="64"
+              ry="42"
+              fill="none"
+              stroke="var(--color-wool-gold)"
+              strokeWidth="3.5"
+              strokeOpacity="0.9"
+              style={{ transformOrigin: "110px 66px", transformBox: "view-box" }}
+              initial={{ scale: 0.75, opacity: 0 }}
+              animate={{ scale: 1.28, opacity: [0, 0.88, 0] }}
+              transition={{ delay: 0.1, duration: 0.4, ease: "easeOut" }}
+            />
+            <m.ellipse
+              cx="110"
+              cy="66"
+              rx="54"
+              ry="34"
+              fill="none"
+              stroke="var(--color-ok)"
+              strokeWidth="2.5"
+              strokeOpacity="0.75"
+              style={{ transformOrigin: "110px 66px", transformBox: "view-box" }}
+              initial={{ scale: 0.81, opacity: 0 }}
+              animate={{ scale: 1.29, opacity: [0, 0.68, 0] }}
+              transition={{ delay: 0.14, duration: 0.4, ease: "easeOut" }}
+            />
+          </svg>
+          <m.svg
+            viewBox="0 0 220 132"
+            className={layer}
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.6, rotate: 0, y: 0 }}
+            animate={{ opacity: [0, 1, 0], scale: 1, rotate: 70, y: 6 }}
+            transition={{ delay: 0.14, duration: 0.5, ease: "easeOut" }}
+          >
+            {caughtSparks.map((spark) =>
+              spark.kind === "dot" ? (
+                <circle
+                  key={`${spark.x}:${spark.y}`}
+                  cx={spark.x}
+                  cy={spark.y}
+                  r={spark.size}
+                  fill={spark.fill}
+                />
+              ) : (
+                <rect
+                  key={`${spark.x}:${spark.y}`}
+                  x={spark.x - spark.size / 2}
+                  y={spark.y - spark.size / 2}
+                  width={spark.size}
+                  height={spark.size}
+                  rx="1.2"
+                  fill={spark.fill}
+                  transform={`rotate(${spark.rotate} ${spark.x} ${spark.y})`}
+                />
+              ),
+            )}
+          </m.svg>
+        </>
+      )}
+      <div className="relative">{children}</div>
+    </div>
   );
 }
 
@@ -487,7 +611,13 @@ function OddWoolRound({
           {view.phase === "result" && reveal && (
             <section className="grid gap-3">
               <div className="grid gap-2 rounded-2xl border border-wool-gold/50 bg-panel p-4 text-center">
-                <BlackSheepMascot mood={mood} />
+                {reveal.outcome === "caught" ? (
+                  <CaughtReveal>
+                    <BlackSheepMascot mood={mood} />
+                  </CaughtReveal>
+                ) : (
+                  <BlackSheepMascot mood={mood} />
+                )}
                 <h3 className="text-xl font-bold">{outcomes[reveal.outcome]}</h3>
                 {Object.keys(reveal.imposters).length > 0 && (
                   <p className="text-sm text-wool-gold wrap-anywhere">

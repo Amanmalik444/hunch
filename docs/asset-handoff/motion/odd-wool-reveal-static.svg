@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <rect width="320" height="320" rx="24" fill="#12151C"/>
+  <!-- subtle felt dots -->
+  <circle cx="160" cy="160" r="118" fill="none" stroke="#FBF8F1" stroke-opacity="0.06" stroke-width="1.5" stroke-dasharray="4 8"/>
+  <!-- Shockwave rings -->
+  <circle cx="160" cy="160" r="134.0" fill="none" stroke="#F59E0B" stroke-width="5" opacity="0.00"/>
+  <circle cx="160" cy="160" r="118.0" fill="none" stroke="#10B981" stroke-width="3" opacity="0.00"/>
+  <!-- Burst particles -->
+  <rect x="154.5" y="36.5" width="11.0" height="11.0" rx="1.5" fill="#F59E0B" opacity="0.00" transform="rotate(95.0 160.0 42.0)"/><circle cx="248.3" cy="75.9" r="4.5" fill="#10B981" opacity="0.00"/><rect x="287.9" y="165.4" width="8.0" height="8.0" rx="1.5" fill="#FBF8F1" opacity="0.00" transform="rotate(183.0 291.9 169.4)"/><circle cx="248.3" cy="272.1" r="5.0" fill="#F59E0B" opacity="0.00"/><rect x="150.9" y="301.4" width="9.0" height="9.0" rx="1.5" fill="#EF4444" opacity="0.00" transform="rotate(277.0 155.4 305.9)"/><circle cx="65.0" cy="265.7" r="5.0" fill="#10B981" opacity="0.00"/><rect x="24.1" y="165.4" width="8.0" height="8.0" rx="1.5" fill="#FBF8F1" opacity="0.00" transform="rotate(367.0 28.1 169.4)"/><circle cx="71.7" cy="75.9" r="5.0" fill="#F59E0B" opacity="0.00"/>
+  <!-- Main Badge -->
+  <g transform="translate(160 160) scale(1.000 1.000) translate(-160 -160)">
+    <circle cx="160" cy="160" r="68" fill="#FBF8F1" stroke="#F59E0B" stroke-width="6" stroke-opacity="1.00"/>
+    <circle cx="160" cy="160" r="59" fill="none" stroke="#111827" stroke-width="1.5" stroke-opacity="0.18"/>
+    <text x="160" y="178" text-anchor="middle" fill="#F59E0B" font-family="Georgia,serif" font-size="58" font-weight="700" opacity="0.00">?</text>
+    
+    <g opacity="1.00" transform="translate(160 156)">
+      <!-- Fluffy wool cloud silhouette -->
+      <circle cx="-24" cy="-10" r="17" fill="#12151C"/>
+      <circle cx="24" cy="-10" r="17" fill="#12151C"/>
+      <circle cx="-12" cy="-24" r="18" fill="#12151C"/>
+      <circle cx="12" cy="-24" r="18" fill="#12151C"/>
+      <circle cx="0" cy="-29" r="17" fill="#12151C"/>
+      <!-- Inner cream wool tuft -->
+      <circle cx="0" cy="-22" r="12" fill="#F59E0B"/>
+      <!-- Cute ears -->
+      <ellipse cx="-29" cy="4" rx="11" ry="6" transform="rotate(-18 -29 4)" fill="#1C212E" stroke="#111827" stroke-width="2"/>
+      <ellipse cx="29" cy="4" rx="11" ry="6" transform="rotate(18 29 4)" fill="#1C212E" stroke="#111827" stroke-width="2"/>
+      <!-- Face -->
+      <ellipse cx="0" cy="10" rx="22" ry="20" fill="#1C212E"/>
+      <!-- Wide caught eyes -->
+      <circle cx="-8" cy="6" r="5.5" fill="#FBF8F1"/>
+      <circle cx="8" cy="6" r="5.5" fill="#FBF8F1"/>
+      <circle cx="-7" cy="6" r="2.6" fill="#111827"/>
+      <circle cx="7" cy="6" r="2.6" fill="#111827"/>
+      <!-- Surprised little O mouth -->
+      <ellipse cx="0" cy="18" rx="4.2" ry="5" fill="#F59E0B"/>
+      <!-- Tiny sweat drop -->
+      <path d="M 24 -2 C 28 4, 28 9, 24 9 C 20 9, 20 4, 24 -2 Z" fill="#10B981"/>
+    </g>
+    
+  </g>
+  <!-- Bottom reveal ribbon -->
+  <g opacity="1.00">
+    <rect x="102" y="250.0" width="116" height="30" rx="15" fill="#F59E0B"/>
+    <text x="160" y="271.0" text-anchor="middle" fill="#111827" font-family="Helvetica,Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="1.5">REVEALED</text>
+  </g>
+</svg>
