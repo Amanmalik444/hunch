@@ -10,6 +10,7 @@ import {
   AvatarImage,
   haptic,
 } from "@mwp/ui";
+import type { SoundCue } from "@mwp/ui";
 import { m, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
@@ -32,6 +33,15 @@ const outcomes: Record<Outcome, string> = {
   stolen: "The Black Sheep stole the word!",
   caught: "The Flock caught the Black Sheep.",
   void: "The round is void because a Black Sheep left.",
+};
+
+const outcomeSounds: Record<Outcome, SoundCue> = {
+  wrong_pick: "victory",
+  tie: "thud",
+  no_votes: "thud",
+  stolen: "victory",
+  caught: "revealCaught",
+  void: "buzzer",
 };
 
 type MascotMood = "idle" | "peeking" | "sweating" | "caught" | "victory";
@@ -340,6 +350,7 @@ function OddWoolRound({
   const nextSpeaker = view.order[view.turn + 1];
   const speaker = activePlayers.find((player) => player.playerId === currentSpeaker);
   const speaking = currentSpeaker === self;
+  const reduceMotion = useReducedMotion();
   const playerName = (id: string) =>
     snapshot.players.find((player) => player.playerId === id)?.nickname ?? "Player";
   const cueKey =
@@ -348,21 +359,24 @@ function OddWoolRound({
       : `${view.round}:${view.phase}`;
   const previousCue = useRef(cueKey);
   const reveal = view.reveal;
+  const outcome = reveal?.outcome;
 
   useEffect(() => {
     if (previousCue.current === cueKey) return;
     previousCue.current = cueKey;
-    if (view.phase === "clues" && speaking) {
-      void sound.play("tap");
-      haptic("turn");
+    if (view.phase === "clues") {
+      void sound.play("turn");
+      if (speaking) haptic("turn");
+    } else if (view.phase === "peek" || view.phase === "steal") {
+      void sound.play("screen");
     } else if (view.phase === "vote" || view.phase === "tiebreak") {
       void sound.play("voteLock");
       haptic("turn");
-    } else if (view.phase === "result") {
-      void sound.play(reveal?.outcome === "stolen" ? "victory" : "revealCaught");
+    } else {
+      void sound.play(outcome ? outcomeSounds[outcome] : "thud");
       haptic("peek");
     }
-  }, [cueKey, reveal?.outcome, sound, speaking, view.phase]);
+  }, [cueKey, outcome, sound, speaking, view.phase]);
 
   const mood: MascotMood =
     view.phase === "result" && reveal?.outcome === "stolen"
@@ -428,7 +442,21 @@ function OddWoolRound({
                 />
               )}
               <div className="min-w-0">
-                <p className="text-xl leading-tight font-bold wrap-anywhere">
+                <p
+                  data-testid="speaker-name"
+                  className={`relative isolate text-xl leading-tight font-bold wrap-anywhere ${reduceMotion ? "text-wool-gold" : ""}`}
+                >
+                  {!reduceMotion && (
+                    <m.span
+                      key={cueKey}
+                      aria-hidden="true"
+                      data-testid="speaker-shine"
+                      className="pointer-events-none absolute -inset-x-2 -inset-y-1 -z-10 rounded-lg bg-wool-gold/40"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: [0, 1, 0] }}
+                      transition={{ duration: 1.1, times: [0, 0.35, 1], ease: "easeOut" }}
+                    />
+                  )}
                   {speaking ? "You’re up" : `${playerName(currentSpeaker ?? "")} is up`}
                 </p>
                 <p className="text-sm text-muted">
@@ -476,11 +504,13 @@ function OddWoolRound({
               <PressToRevealCard
                 label="Hold to peek"
                 revealedLabel="Release to hide"
+                soundHandled
                 onReveal={() => {
                   void sound.play("peekHold");
                   haptic("peek");
                 }}
                 onRelease={() => {
+                  void sound.play("tap");
                   if (!view.peeked.includes(self)) act({ type: "peeked", round: view.round });
                 }}
               >
@@ -530,6 +560,7 @@ function OddWoolRound({
                     <button
                       key={player.playerId}
                       type="button"
+                      data-sound-handled
                       className={`flex min-h-touch items-center gap-2 rounded-xl border p-2 text-left ${
                         view.myVote === player.playerId
                           ? "border-wool-gold bg-panel"
@@ -566,6 +597,7 @@ function OddWoolRound({
                     <button
                       key={word}
                       type="button"
+                      data-sound-handled
                       aria-label={`Guess ${word}`}
                       className="min-h-touch rounded-xl border border-muted bg-felt px-2 font-semibold"
                       onClick={() => {
@@ -696,6 +728,7 @@ function OddWoolRound({
         ) : view.phase === "result" ? (
           <button
             type="button"
+            data-sound-handled
             className={button.primary}
             disabled={view.ready.includes(self)}
             onClick={() => {
@@ -718,12 +751,21 @@ function OddWoolRound({
               label="Hold to re-peek"
               revealedLabel="Release to hide"
               placement="above"
+              soundHandled
+              onReveal={() => {
+                void sound.play("peekHold");
+                haptic("peek");
+              }}
+              onRelease={() => {
+                void sound.play("tap");
+              }}
             >
               <PrivateCard view={view} />
             </PressToRevealCard>
             {speaking && (
               <button
                 type="button"
+                data-sound-handled
                 className={button.primary}
                 onClick={() => {
                   act({ type: "clue_done", round: view.round, turn: view.turn });

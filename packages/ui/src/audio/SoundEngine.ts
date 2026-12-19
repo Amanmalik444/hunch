@@ -1,5 +1,13 @@
 const presets = {
   tap: [[420, 0, 0.06]],
+  turn: [
+    [523, 0, 0.1],
+    [659, 0.08, 0.14],
+  ],
+  screen: [
+    [392, 0, 0.09],
+    [523, 0.06, 0.12],
+  ],
   cardFlip: [
     [740, 0, 0.1],
     [480, 0.04, 0.1],
@@ -43,6 +51,8 @@ const presets = {
 
 export const tabletopCues = [
   "tap",
+  "turn",
+  "screen",
   "cardFlip",
   "peekHold",
   "voteLock",

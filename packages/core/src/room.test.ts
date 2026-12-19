@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { GameModule } from "./game-module.ts";
+import type { GameRegistry } from "./registry.ts";
 import { CloseCode, MAX_SEATS, Nickname } from "./protocol.ts";
 import type { RoomClientMessage, RoomServerMessage, RoomSession } from "./protocol.ts";
 import { shuffle } from "./random.ts";
@@ -118,13 +119,13 @@ class Harness {
   now = T0;
   readonly live = new Set<string>();
 
-  constructor() {
+  constructor(readonly games: GameRegistry = registry) {
     this.room = createRoom("ABCD", person(1), T0);
   }
 
   /** Creator reclaims on socket s1, players 2..n join on sockets s2..sn. */
-  static seated(count: number): Harness {
-    const harness = new Harness();
+  static seated(count: number, games: GameRegistry = registry): Harness {
+    const harness = new Harness(games);
     harness.send("s1", reclaim(1));
     for (let n = 2; n <= count; n++) harness.send(`s${n}`, join(n));
     return harness;
@@ -149,7 +150,7 @@ class Harness {
     const result = reduceRoom(this.room, input, {
       now: this.now,
       rng: seededRng(7),
-      registry,
+      registry: this.games,
       liveSockets: this.live,
     });
     for (const close of result.closes) this.live.delete(close.socketId);
@@ -160,7 +161,7 @@ class Harness {
   }
 
   view(n: number) {
-    return projectRoom(this.room, uuid(n), registry, this.now);
+    return projectRoom(this.room, uuid(n), this.games, this.now);
   }
 
   seat(n: number) {
@@ -537,6 +538,31 @@ describe("games inside the room", () => {
     harness.send("s1", host({ command: "SWITCH_GAME", seq: 2, gameId: "tally" }));
     expect(harness.room.game).toBeNull();
     expect(harness.room.selectedGameId).toBe("tally");
+  });
+
+  it("preserves private game history across replay and returning to the lobby", () => {
+    const historySchema = z.object({ marker: z.literal("private-history"), count: z.number() });
+    const remembering: typeof tally = {
+      ...tally,
+      id: "remembering",
+      initGame(players, config, ctx, previous) {
+        const state = tally.initGame(players, config, ctx);
+        const count = previous === undefined ? 0 : historySchema.parse(previous).count;
+        return { ...state, forced: count + 1 };
+      },
+      exportHistory: (state) => ({ marker: "private-history", count: state.forced }),
+    };
+    const games = createRegistry([registerGame(remembering)]);
+    const harness = Harness.seated(2, games);
+    harness.send("s1", { type: "SELECT_GAME", gameId: "remembering" });
+    harness.send("s1", { type: "START_GAME" });
+    expect(harness.view(1).game?.view).toMatchObject({ forced: 1 });
+    harness.send("s1", host({ command: "PLAY_AGAIN", seq: 1 }));
+    expect(harness.view(1).game?.view).toMatchObject({ forced: 2 });
+    expect(JSON.stringify(harness.view(2))).not.toContain("private-history");
+    harness.send("s1", host({ command: "RESET_TO_LOBBY", seq: 2 }));
+    harness.send("s1", { type: "START_GAME" });
+    expect(harness.view(1).game?.view).toMatchObject({ forced: 3 });
   });
 
   it("applies a repeated skip, reset or play again tap only once", () => {

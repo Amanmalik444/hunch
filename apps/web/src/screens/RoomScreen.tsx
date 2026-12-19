@@ -10,7 +10,7 @@ import { Toasts } from "../components/Toasts.tsx";
 import type { ToastItem } from "../components/Toasts.tsx";
 import { findGame } from "../games/catalog.ts";
 import { consumeAutoJoin, navigate } from "../lib/router.ts";
-import { useSound } from "../lib/sound.tsx";
+import { useScreenSound, useSound } from "../lib/sound.tsx";
 import { loadProfile, saveProfile } from "../lib/storage.ts";
 import { describeError, describeNotice } from "../lib/text.ts";
 import type { RoomError } from "../room/client.ts";
@@ -72,6 +72,7 @@ function JoinCard({
         </p>
         <button
           type="button"
+          data-sound-handled
           className={button.primary}
           disabled={!parsed.success}
           onClick={() => {
@@ -162,6 +163,16 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
   const [menu, setMenu] = useState(false);
   const [offlineTap, setOfflineTap] = useState(0);
   const { snapshot, status, ended, seat, error, notice } = state;
+  const screen = ended
+    ? `ended:${ended}`
+    : seat === "needs_join"
+      ? "join"
+      : snapshot
+        ? snapshot.game
+          ? "game"
+          : "lobby"
+        : null;
+  useScreenSound(screen);
   const [shouldAutoJoin] = useState(() => autoJoin && seat === "needs_join");
   useWakeLock(snapshot?.game !== null && snapshot?.game !== undefined && !snapshot.game.over);
 

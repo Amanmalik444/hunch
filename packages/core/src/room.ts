@@ -56,6 +56,8 @@ export interface RoomState {
   selectedGameId: string | null;
   configs: Record<string, unknown>;
   gamesStarted: number;
+  /** Private game histories; absent in rooms created before this field existed. */
+  gameHistory?: Record<string, unknown>;
   game: RoomGame | null;
   notice: RoomNotice | null;
 }
@@ -130,6 +132,7 @@ export function createRoom(code: string, creator: RoomSession, now: number): Roo
     selectedGameId: null,
     configs: {},
     gamesStarted: 0,
+    gameHistory: {},
     game: null,
     notice: null,
   };
@@ -140,6 +143,7 @@ function cloneRoom(room: RoomState): RoomState {
     ...room,
     seats: room.seats.map((seat) => ({ ...seat })),
     configs: { ...room.configs },
+    gameHistory: { ...room.gameHistory },
     game: room.game && { ...room.game, players: [...room.game.players] },
   };
 }
@@ -355,6 +359,17 @@ class RoomReducer {
     for (const seat of this.room.seats) seat.ready = false;
   }
 
+  rememberGame(): void {
+    const game = this.room.game;
+    if (!game) return;
+    const module = this.ctx.registry.get(game.id);
+    if (!module || module.version !== game.version) return;
+    const history = module.exportHistory(game.state);
+    if (history !== undefined) {
+      this.room.gameHistory = { ...this.room.gameHistory, [game.id]: history };
+    }
+  }
+
   start(gameId: string): void {
     const module = this.module(gameId);
     const count = this.room.seats.length;
@@ -369,7 +384,8 @@ class RoomReducer {
       nickname,
       avatarSeed,
     }));
-    const state = module.init(players, stored, this.game);
+    this.rememberGame();
+    const state = module.init(players, stored, this.game, this.room.gameHistory?.[gameId]);
     this.room.gamesStarted += 1;
     this.room.game = {
       id: module.id,
@@ -426,12 +442,14 @@ class RoomReducer {
       }
       case "RESET_TO_LOBBY":
         if (!this.current(command.seq)) return;
+        this.rememberGame();
         this.room.game = null;
         this.notify("game_reset", null);
         return;
       case "SWITCH_GAME": {
         const next = this.module(command.gameId);
         if (!this.current(command.seq)) return;
+        this.rememberGame();
         this.room.game = null;
         this.select(next.id);
         this.notify("game_switched", null);
@@ -465,6 +483,7 @@ class RoomReducer {
         ? game.state
         : module.removePlayer(game.state, seat.playerId, this.game);
       if (state === null) {
+        this.rememberGame();
         room.game = null;
         notice = "game_ended_player_left";
       } else {

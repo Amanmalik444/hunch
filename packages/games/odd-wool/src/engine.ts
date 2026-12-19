@@ -1,5 +1,6 @@
 import { at, pick, sample, shuffle } from "@mwp/core";
 import type { GameContext, GameModule, Rng, RoomPlayer } from "@mwp/core";
+import { z } from "zod";
 import { CONTENT } from "./data/index.ts";
 import { CATEGORY_IDS, CATEGORY_LABELS, meta } from "./meta.ts";
 import type { CategoryId } from "./meta.ts";
@@ -43,6 +44,8 @@ export interface OddWoolState {
   readonly deck: Deck;
   /** Content already played this game, so rounds do not repeat a topic or pair. */
   readonly used: readonly string[];
+  /** Private recent Black Sheep selections, including the current round. */
+  readonly roleHistory: readonly (readonly string[])[];
   readonly players: readonly { readonly id: string; readonly score: number }[];
   readonly round: number;
   readonly phase: Phase;
@@ -69,6 +72,8 @@ export interface OddWoolState {
 }
 
 const CUSTOM_TOPIC = "Inside jokes";
+const ROLE_HISTORY_ROUNDS = 10;
+const roleHistorySchema = z.array(z.array(z.uuid()).min(1).max(2)).max(ROLE_HISTORY_ROUNDS);
 const lower = (word: string) => word.toLowerCase();
 
 function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
@@ -189,12 +194,39 @@ function imposterRole(mode: Mode, setup: ImposterSetup, index: number): Imposter
 /** A Black Sheep holding a blank card; they never open the clue round. */
 const isBlank = (mode: Mode, role: ImposterRole | undefined) => role === "sheep" && mode !== "grid";
 
+function pickImposters(
+  rng: Rng,
+  ids: readonly string[],
+  history: readonly (readonly string[])[],
+  count: number,
+) {
+  const remaining = [...ids];
+  const selected: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const weights = remaining.map((id) => {
+      const recent = history.filter((round) => round.includes(id)).length;
+      // Each recent selection halves the weight, up to 16:1, without excluding anyone.
+      return 16 >> Math.min(recent, 4);
+    });
+    let ticket = rng(weights.reduce((sum, weight) => sum + weight, 0));
+    let index = 0;
+    while (ticket >= at(weights, index)) {
+      ticket -= at(weights, index);
+      index++;
+    }
+    selected.push(at(remaining, index));
+    remaining.splice(index, 1);
+  }
+  return selected;
+}
+
 function startRound(state: OddWoolState, round: number, ctx: GameContext): OddWoolState {
   const content = drawContent(state.deck, state.mode, new Set(state.used), ctx.rng);
   const ids = state.players.map((player) => player.id);
   const twoImposters = state.setup !== "one" && ids.length >= TWO_IMPOSTER_MIN_PLAYERS;
   const imposters: Record<string, ImposterRole> = {};
-  sample(ctx.rng, ids, twoImposters ? 2 : 1).forEach((id, index) => {
+  const selected = pickImposters(ctx.rng, ids, state.roleHistory, twoImposters ? 2 : 1);
+  selected.forEach((id, index) => {
     imposters[id] = imposterRole(state.mode, state.setup, index);
   });
   const starter = pick(
@@ -205,6 +237,7 @@ function startRound(state: OddWoolState, round: number, ctx: GameContext): OddWo
   return {
     ...state,
     used: [...state.used, content.key],
+    roleHistory: [...state.roleHistory, selected].slice(-ROLE_HISTORY_ROUNDS),
     round,
     phase: "peek",
     endsAt: ctx.nowMs + PEEK_MS,
@@ -530,6 +563,7 @@ function initGame(
   players: readonly RoomPlayer[],
   config: OddWoolConfig,
   ctx: GameContext,
+  history?: unknown,
 ): OddWoolState {
   const deck: Deck =
     config.pack === "custom"
@@ -543,6 +577,7 @@ function initGame(
     voteMs: config.voteSeconds * 1000,
     deck,
     used: [],
+    roleHistory: history === undefined ? [] : roleHistorySchema.parse(history),
     players: players.map((player) => ({ id: player.playerId, score: 0 })),
     round: 0,
     phase: "peek",
@@ -580,7 +615,7 @@ function publicConfig(config: OddWoolConfig): OddWoolPublicConfig {
 
 export const oddWool: GameModule<OddWoolState, OddWoolAction, OddWoolConfig, OddWoolView> = {
   id: meta.id,
-  version: 1,
+  version: 2,
   minPlayers: meta.minPlayers,
   maxPlayers: meta.maxPlayers,
   configSchema,
@@ -589,6 +624,7 @@ export const oddWool: GameModule<OddWoolState, OddWoolAction, OddWoolConfig, Odd
   startError: configError,
   publicConfig,
   initGame,
+  exportHistory: (state) => state.roleHistory,
   applyAction,
   projectStateForPlayer,
   isGameOver,

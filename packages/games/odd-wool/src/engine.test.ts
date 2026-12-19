@@ -139,6 +139,44 @@ const MODES: Mode[] = ["grid", "close", "blind"];
 const COUNTS = [3, 5, 7, 10];
 
 describe("Odd Wool setup", () => {
+  it("weights recent Black Sheep less, while keeping everyone eligible", () => {
+    const players = roomPlayers(5);
+    const recent = uuid(1);
+    const history = Array.from({ length: 5 }, () => [recent]);
+    const rng = seededRng(42);
+    const counts = new Map(players.map((player) => [player.playerId, 0]));
+    for (let i = 0; i < 2000; i++) {
+      const state = oddWool.initGame(players, defaultConfig(), { nowMs: 0, rng }, history);
+      const id = Object.keys(state.imposters)[0];
+      if (!id) throw new Error("Missing Black Sheep");
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      expect(JSON.stringify(oddWool.projectStateForPlayer(state, uuid(2)))).not.toContain(
+        "roleHistory",
+      );
+    }
+    expect(counts.get(recent)).toBeGreaterThan(0);
+    expect(counts.get(recent)).toBeLessThan((counts.get(uuid(2)) ?? 0) / 5);
+  });
+
+  it("carries bounded history between games and handles two distinct imposters", () => {
+    const players = roomPlayers(7);
+    const rng = seededRng(13);
+    const ctx = { nowMs: 0, rng };
+    const config = {
+      ...defaultConfig(),
+      mode: "close" as const,
+      imposters: "spy_and_blind" as const,
+    };
+    let history: unknown;
+    for (let i = 0; i < 15; i++) {
+      const state = oddWool.initGame(players, config, ctx, history);
+      expect(Object.keys(state.imposters)).toHaveLength(2);
+      expect(Object.values(state.imposters).sort()).toEqual(["sheep", "spy"]);
+      history = oddWool.exportHistory?.(state);
+    }
+    expect(history).toHaveLength(10);
+  });
+
   it.each(MODES.flatMap((mode) => COUNTS.map((count) => [mode, count] as const)))(
     "%s mode with %i players deals one Black Sheep by default",
     (mode, count) => {
@@ -207,6 +245,8 @@ describe("Odd Wool setup", () => {
       }
       expect(game.state.round).toBe(10);
       expect(new Set(game.state.used).size).toBe(10);
+      expect(game.state.roleHistory).toHaveLength(10);
+      expect(game.state.roleHistory.at(-1)).toEqual(game.imposters());
     }
   });
 });

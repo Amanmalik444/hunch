@@ -82,6 +82,7 @@ export function Kit({ sound, replayOpening }: { sound: SoundEngine; replayOpenin
           <BottomActionBar>
             <button
               type="button"
+              data-sound-handled
               className={control}
               onClick={() => {
                 setDeadline(Date.now() + 30_000);

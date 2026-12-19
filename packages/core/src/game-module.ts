@@ -42,7 +42,14 @@ export interface GameModule<State, Action, Config, View> {
   startError?(playerCount: number, config: Config): string | null;
   /** The config shown to players other than the host, e.g. without a custom word pack. */
   publicConfig?(config: Config): unknown;
-  initGame(players: readonly RoomPlayer[], config: Config, ctx: GameContext): State;
+  initGame(
+    players: readonly RoomPlayer[],
+    config: Config,
+    ctx: GameContext,
+    history?: unknown,
+  ): State;
+  /** Private, bounded game-specific history carried across games in the same room. */
+  exportHistory?(state: State): unknown;
   applyAction(
     state: State,
     playerId: string,

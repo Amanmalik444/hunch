@@ -15,6 +15,54 @@ const sizes = [
   { width: 390, height: 844 },
 ];
 
+test("interaction sounds play once and mute silences them", async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.set(window, "__audioStarts", 0);
+    Reflect.set(window, "__audioFrequencies", []);
+    const start: unknown = Reflect.get(OscillatorNode.prototype, "start");
+    if (typeof start !== "function") throw new Error("Missing oscillator start");
+    OscillatorNode.prototype.start = function (...args) {
+      Reflect.set(window, "__audioStarts", Number(Reflect.get(window, "__audioStarts")) + 1);
+      const frequencies: unknown = Reflect.get(window, "__audioFrequencies");
+      if (Array.isArray(frequencies)) frequencies.push(this.frequency.value);
+      Reflect.apply(start, this, args);
+    };
+  });
+  const soundCount = () => page.evaluate(() => Number(Reflect.get(window, "__audioStarts")));
+  const resetSoundCount = () => page.evaluate(() => Reflect.set(window, "__audioStarts", 0));
+
+  await open(page);
+  await resetSoundCount();
+  await page.getByRole("button", { name: "Change avatar" }).click();
+  await expect.poll(soundCount).toBe(1);
+  await page.getByRole("button", { name: "Avatar 3" }).click();
+  await expect.poll(soundCount).toBe(2);
+  await setName(page, "Asha");
+  await page.evaluate(() => {
+    Reflect.set(window, "__audioFrequencies", []);
+  });
+  await page.getByRole("button", { name: "Create a room" }).click();
+  await expectPlayers(page, 1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const frequencies: unknown = Reflect.get(window, "__audioFrequencies");
+        return Array.isArray(frequencies) && frequencies.includes(392) && frequencies.includes(523);
+      }),
+    )
+    .toBe(true);
+  await resetSoundCount();
+  await page.getByRole("button", { name: "I'm ready" }).click();
+  await expect.poll(soundCount).toBe(2);
+
+  await page.getByRole("button", { name: "Sound" }).click();
+  await resetSoundCount();
+  await page.getByRole("button", { name: "Room menu" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await soundCount()).toBe(0);
+});
+
 for (const viewport of sizes) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });

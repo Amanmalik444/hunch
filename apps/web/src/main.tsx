@@ -64,7 +64,40 @@ function Shell() {
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
         <SoundContext value={sound}>
-          <div inert={opening}>
+          <div
+            inert={opening}
+            onClick={(event) => {
+              const target = event.target;
+              if (!(target instanceof Element)) return;
+              const control = target.closest("button, a[href], summary, [role='button']");
+              if (
+                !control ||
+                control.closest("[data-sound-handled], [disabled], [aria-disabled='true']")
+              )
+                return;
+              void sound.play("tap");
+            }}
+            onChange={(event) => {
+              const target = event.target;
+              if (
+                target instanceof HTMLSelectElement ||
+                (target instanceof HTMLInputElement &&
+                  (target.type === "checkbox" || target.type === "radio"))
+              ) {
+                void sound.play("tap");
+              }
+            }}
+            onKeyDown={(event) => {
+              const target = event.target;
+              if (
+                event.key === "Escape" &&
+                target instanceof Element &&
+                target.closest('dialog[open], [aria-expanded="true"][aria-controls]')
+              ) {
+                void sound.play("tap");
+              }
+            }}
+          >
             <button
               type="button"
               ref={muteButton}

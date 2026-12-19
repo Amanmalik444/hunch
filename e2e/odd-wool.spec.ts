@@ -129,6 +129,20 @@ for (const mode of ["grid", "close", "blind"] as const) {
       }
       const host = players[0];
       if (!host) throw new Error("Host page is missing");
+      if (mode === "close") {
+        await host.page.emulateMedia({ reducedMotion: "no-preference" });
+        await players[1]?.page.emulateMedia({ reducedMotion: "reduce" });
+        await host.page.addInitScript(() => {
+          Reflect.set(window, "__playedFrequencies", []);
+          const start: unknown = Reflect.get(OscillatorNode.prototype, "start");
+          if (typeof start !== "function") throw new Error("Missing oscillator start");
+          OscillatorNode.prototype.start = function (...args) {
+            const frequencies: unknown = Reflect.get(window, "__playedFrequencies");
+            if (Array.isArray(frequencies)) frequencies.push(this.frequency.value);
+            Reflect.apply(start, this, args);
+          };
+        });
+      }
       const code = await createRoom(host, "Asha");
       for (let index = 1; index < players.length; index++) {
         const player = players[index];
@@ -247,6 +261,22 @@ for (const mode of ["grid", "close", "blind"] as const) {
       const gameOrder = latest(host)?.view.order;
       if (!gameOrder) throw new Error("Clue order was missing");
       if (mode === "close") {
+        const reducedPlayer = players[1];
+        if (!reducedPlayer) throw new Error("Reduced-motion player was missing");
+        const shine = host.page.getByTestId("speaker-shine");
+        await expect(shine).toHaveCount(1);
+        await expect
+          .poll(async () =>
+            Number(await shine.evaluate((element) => getComputedStyle(element).opacity)),
+          )
+          .toBeGreaterThan(0.1);
+        await shine.evaluate((element) => {
+          element.setAttribute("data-probe", "first-turn");
+        });
+        await host.page.waitForTimeout(1400);
+        await expect(shine).toHaveCSS("opacity", "0", { timeout: 3000 });
+        await expect(reducedPlayer.page.getByTestId("speaker-shine")).toHaveCount(0);
+        await expect(reducedPlayer.page.getByTestId("speaker-name")).toHaveClass(/text-wool-gold/);
         const next = players.find((player) => latest(player)?.selfId === gameOrder[1]);
         if (!next) throw new Error("The next clue page was missing");
         const word = latest(privatePeek)?.view.me.word;
@@ -269,12 +299,20 @@ for (const mode of ["grid", "close", "blind"] as const) {
         await expect(privatePeek.page.getByText(word, { exact: true })).toBeVisible();
         await privatePeek.page.keyboard.press("Escape");
         await expect(privatePeek.page.getByText(word, { exact: true })).toHaveCount(0);
+        if (privatePeek !== host) {
+          await expect(shine).toHaveAttribute("data-probe", "first-turn");
+        }
       }
       for (let turn = 0; turn < gameOrder.length; turn++) {
         const speakerId = gameOrder[turn];
         if (!speakerId) throw new Error("Clue speaker was missing from the order");
         const actor = await clueActor(players, speakerId, turn);
         await expect(actor.page.getByText("You’re up", { exact: true })).toBeVisible();
+        if (mode === "close" && turn === 0) {
+          await host.page.evaluate(() => {
+            Reflect.set(window, "__playedFrequencies", []);
+          });
+        }
         await passClue(actor).click();
         await expect
           .poll(() =>
@@ -284,6 +322,20 @@ for (const mode of ["grid", "close", "blind"] as const) {
             }),
           )
           .toBe(true);
+        if (mode === "close" && turn === 0) {
+          await expect.poll(() => latest(host)?.view.turn).toBe(1);
+          await expect(host.page.getByTestId("speaker-shine")).not.toHaveAttribute("data-probe");
+          await expect
+            .poll(() =>
+              host.page.evaluate(() => {
+                const frequencies: unknown = Reflect.get(window, "__playedFrequencies");
+                return Array.isArray(frequencies)
+                  ? frequencies.filter((value) => value === 659).length
+                  : 0;
+              }),
+            )
+            .toBe(1);
+        }
       }
       await Promise.all(
         players.map((player) =>

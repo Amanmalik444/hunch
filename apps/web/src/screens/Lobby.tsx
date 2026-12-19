@@ -91,7 +91,13 @@ function GameCard({
     );
   }
   return (
-    <button type="button" className={className} aria-pressed={selected} onClick={onSelect}>
+    <button
+      type="button"
+      data-sound-handled
+      className={className}
+      aria-pressed={selected}
+      onClick={onSelect}
+    >
       {body}
     </button>
   );
@@ -186,6 +192,7 @@ export function Lobby({
       <BottomActionBar>
         <button
           type="button"
+          data-sound-handled
           className={button.secondary}
           aria-pressed={self?.ready ?? false}
           onClick={() => {
@@ -199,6 +206,7 @@ export function Lobby({
         {isHost ? (
           <button
             type="button"
+            data-sound-handled
             className={button.primary}
             disabled={!fits}
             onClick={() => {

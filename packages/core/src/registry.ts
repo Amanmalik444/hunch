@@ -16,7 +16,13 @@ export interface RegisteredGame {
   parseConfig(raw: unknown): ParseResult;
   publicConfig(stored: unknown, playerCount: number): unknown;
   startError(playerCount: number, stored: unknown): string | null;
-  init(players: readonly RoomPlayer[], stored: unknown, ctx: GameContext): unknown;
+  init(
+    players: readonly RoomPlayer[],
+    stored: unknown,
+    ctx: GameContext,
+    history?: unknown,
+  ): unknown;
+  exportHistory(state: unknown): unknown;
   apply(state: unknown, playerId: string, raw: unknown, ctx: GameContext): ActionResult<unknown>;
   project(state: unknown, playerId: string): unknown;
   isOver(state: unknown): boolean;
@@ -56,7 +62,9 @@ export function registerGame<S, A, C, V>(game: GameModule<S, A, C, V>): Register
     },
     startError: (playerCount, stored) =>
       game.startError?.(playerCount, config(stored, playerCount)) ?? null,
-    init: (players, stored, ctx) => game.initGame(players, config(stored, players.length), ctx),
+    init: (players, stored, ctx, history) =>
+      game.initGame(players, config(stored, players.length), ctx, history),
+    exportHistory: (state) => game.exportHistory?.(typed(state)),
     apply(state, playerId, raw, ctx) {
       const action = game.actionSchema.safeParse(raw);
       if (!action.success) return { ok: false, reason: INVALID_ACTION };

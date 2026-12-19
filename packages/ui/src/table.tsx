@@ -300,6 +300,7 @@ export function PressToRevealCard({
   onReveal,
   onRelease,
   placement = "inline",
+  soundHandled = false,
 }: {
   children: ReactNode;
   label?: string;
@@ -307,6 +308,7 @@ export function PressToRevealCard({
   onReveal?: () => void;
   onRelease?: () => void;
   placement?: "inline" | "above";
+  soundHandled?: boolean;
 }) {
   const [revealed, setRevealed] = useState(false);
   const pointer = useRef<number | null>(null);
@@ -331,6 +333,7 @@ export function PressToRevealCard({
     <div className={above ? "relative grid min-w-0 flex-1" : "grid gap-2"}>
       <m.button
         type="button"
+        data-sound-handled={soundHandled || undefined}
         className="min-h-touch touch-none rounded-xl border border-muted bg-panel px-4 font-semibold select-none"
         whileTap={{ scale: 0.97 }}
         transition={{ type: "spring", stiffness: 340, damping: 24 }}
