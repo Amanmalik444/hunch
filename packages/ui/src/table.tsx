@@ -17,8 +17,186 @@ export interface TablePlayer {
   status?: string;
 }
 
-export function avatarUri(seed: string): string {
-  return createAvatar(thumbs, { seed, size: 64 }).toDataUri();
+/** Free CC0 DiceBear collections players can pick from. */
+export const avatarStyles = [
+  { id: "thumbs", label: "Blobs" },
+  { id: "lorelei", label: "Portraits" },
+  { id: "notionists", label: "Sketches" },
+  { id: "pixel-art", label: "Pixel" },
+] as const;
+
+export type AvatarStyle = (typeof avatarStyles)[number]["id"];
+
+const pastel = ["b6e3f4", "c0aede", "d1d4f9", "ffd5dc", "ffdfbf"];
+
+function isAvatarStyle(value: string): value is AvatarStyle {
+  return avatarStyles.some((style) => style.id === value);
+}
+
+/** `avatarSeed` is `style:seed`; a seed without a known style prefix stays Thumbs. */
+export function parseAvatarSeed(avatarSeed: string): { style: AvatarStyle; seed: string } {
+  const split = avatarSeed.indexOf(":");
+  const style = avatarSeed.slice(0, split);
+  if (split > 0 && isAvatarStyle(style)) return { style, seed: avatarSeed.slice(split + 1) };
+  return { style: "thumbs", seed: avatarSeed };
+}
+
+export function formatAvatarSeed(style: AvatarStyle, seed: string): string {
+  return style === "thumbs" ? seed : `${style}:${seed}`;
+}
+
+type RenderAvatar = (seed: string) => string;
+
+const renderThumbs: RenderAvatar = (seed) => createAvatar(thumbs, { seed, size: 64 }).toDataUri();
+
+// Portrait collections are large, so they load only when someone picks or shows one.
+const loaders: Record<Exclude<AvatarStyle, "thumbs">, () => Promise<RenderAvatar>> = {
+  lorelei: async () => {
+    const style = await import("@dicebear/lorelei");
+    return (seed) => createAvatar(style, { seed, size: 64, backgroundColor: pastel }).toDataUri();
+  },
+  notionists: async () => {
+    const style = await import("@dicebear/notionists");
+    return (seed) => createAvatar(style, { seed, size: 64, backgroundColor: pastel }).toDataUri();
+  },
+  "pixel-art": async () => {
+    const style = await import("@dicebear/pixel-art");
+    return (seed) => createAvatar(style, { seed, size: 64, backgroundColor: pastel }).toDataUri();
+  },
+};
+
+const renderers = new Map<AvatarStyle, RenderAvatar>([["thumbs", renderThumbs]]);
+const loading = new Map<AvatarStyle, Promise<void>>();
+
+export function loadAvatarStyle(style: AvatarStyle): Promise<void> {
+  if (style === "thumbs" || renderers.has(style)) return Promise.resolve();
+  let pending = loading.get(style);
+  if (!pending) {
+    pending = loaders[style]()
+      .catch(() => renderThumbs)
+      .then((render) => {
+        renderers.set(style, render);
+      });
+    loading.set(style, pending);
+  }
+  return pending;
+}
+
+/** Returns `null` until the avatar's collection has loaded; see {@link loadAvatarStyle}. */
+export function avatarUri(avatarSeed: string): string | null {
+  const { style, seed } = parseAvatarSeed(avatarSeed);
+  return renderers.get(style)?.(seed) ?? null;
+}
+
+export function useAvatarUri(avatarSeed: string): string | null {
+  const { style } = parseAvatarSeed(avatarSeed);
+  const [loaded, setLoaded] = useState(() => renderers.has(style));
+  const ready = loaded || renderers.has(style);
+  useEffect(() => {
+    if (ready) return;
+    let live = true;
+    void loadAvatarStyle(style).then(() => {
+      if (live) setLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [style, ready]);
+  return useMemo(() => (ready ? avatarUri(avatarSeed) : null), [avatarSeed, ready]);
+}
+
+export function AvatarImage({
+  avatarSeed,
+  size,
+  className = "",
+}: {
+  avatarSeed: string;
+  size: number;
+  className?: string;
+}) {
+  const uri = useAvatarUri(avatarSeed);
+  if (!uri) return <span aria-hidden="true" className={`block bg-felt ${className}`} />;
+  return <img src={uri} alt="" className={className} width={size} height={size} />;
+}
+
+function freshSeeds(style: AvatarStyle, count: number): string[] {
+  return Array.from({ length: count }, () => formatAvatarSeed(style, crypto.randomUUID()));
+}
+
+const choiceCount = 12;
+
+/** Bottom sheet with ready-made faces from each CC0 collection. */
+export function AvatarChooser({
+  open,
+  value,
+  onChange,
+  onClose,
+}: {
+  open: boolean;
+  value: string;
+  onChange: (avatarSeed: string) => void;
+  onClose: () => void;
+}) {
+  const current = parseAvatarSeed(value).style;
+  const [style, setStyle] = useState<AvatarStyle>(current);
+  const [choices, setChoices] = useState<string[]>([]);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setStyle(current);
+      setChoices([value, ...freshSeeds(current, choiceCount - 1)]);
+    }
+  }
+  return (
+    <HostDrawer open={open} onClose={onClose} title="Pick your look">
+      <div role="radiogroup" aria-label="Avatar style" className="mt-2 grid grid-cols-4 gap-1">
+        {avatarStyles.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={style === option.id}
+            className={`min-h-touch rounded-lg px-1 text-sm font-semibold ${style === option.id ? "bg-ivory text-ink" : "border border-muted"}`}
+            onClick={() => {
+              setStyle(option.id);
+              setChoices(freshSeeds(option.id, choiceCount));
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <ul aria-label="Avatars" className="mt-3 grid grid-cols-4 justify-items-center gap-2">
+        {choices.map((seed, index) => (
+          <li key={seed}>
+            <button
+              type="button"
+              aria-label={`Avatar ${String(index + 1)}`}
+              aria-pressed={seed === value}
+              className={`grid size-16 place-items-center rounded-full border-2 ${seed === value ? "border-warn" : "border-transparent"}`}
+              onClick={() => {
+                onChange(seed);
+                onClose();
+              }}
+            >
+              <AvatarImage avatarSeed={seed} size={56} className="size-14 rounded-full" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="mt-3 flex min-h-touch w-full items-center justify-center gap-2 rounded-lg border border-ivory font-semibold"
+        onClick={() => {
+          setChoices(freshSeeds(style, choiceCount));
+        }}
+      >
+        <ShuffleSimpleIcon size={20} aria-hidden="true" />
+        More faces
+      </button>
+    </HostDrawer>
+  );
 }
 
 export function AvatarBadge({
@@ -30,13 +208,12 @@ export function AvatarBadge({
   host,
   status,
 }: TablePlayer) {
-  const image = useMemo(() => avatarUri(avatarSeed), [avatarSeed]);
   return (
     <span className="grid min-w-0 justify-items-center gap-1 text-center text-xs">
       <span
         className={`relative rounded-full border-2 ${active ? "border-warn" : "border-muted"} ${connected ? "" : "opacity-50"}`}
       >
-        <img className="size-12 rounded-full" src={image} alt="" width={48} height={48} />
+        <AvatarImage avatarSeed={avatarSeed} size={48} className="size-12 rounded-full" />
         {host && (
           <CrownSimpleIcon
             className="absolute -top-1 -left-1 rounded-full bg-crown-gold p-0.5 text-ink"

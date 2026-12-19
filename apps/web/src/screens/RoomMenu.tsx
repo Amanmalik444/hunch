@@ -1,6 +1,6 @@
 import type { HostCommand, PublicPlayer, RoomClientMessage, RoomSnapshot } from "@mwp/core";
-import { avatarUri, HostDrawer } from "@mwp/ui";
-import { useMemo, useState } from "react";
+import { AvatarImage, HostDrawer } from "@mwp/ui";
+import { useState } from "react";
 import { catalog } from "../games/catalog.ts";
 
 const row = "min-h-touch rounded-xl border border-muted bg-felt px-3 text-sm font-semibold";
@@ -16,10 +16,9 @@ function PlayerControls({
   onTransfer: () => void;
   onKick: () => void;
 }) {
-  const image = useMemo(() => avatarUri(player.avatarSeed), [player.avatarSeed]);
   return (
     <li className="flex items-center gap-2">
-      <img src={image} alt="" className="size-10 rounded-full" width={40} height={40} />
+      <AvatarImage avatarSeed={player.avatarSeed} size={40} className="size-10 rounded-full" />
       <span className="min-w-0 flex-1 truncate">
         {player.nickname}
         {!player.connected && <span className="text-muted"> · away</span>}

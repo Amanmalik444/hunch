@@ -6,6 +6,7 @@ import {
   newPlayer,
   open,
   seatBot,
+  setName,
   smallTargets,
 } from "./helpers.ts";
 
@@ -22,6 +23,31 @@ for (const viewport of sizes) {
       await open(page);
       await expectNoOverflow(page);
       expect(await smallTargets(page)).toEqual([]);
+    });
+
+    test("players pick a ready-made portrait that carries into the room", async ({ page }) => {
+      await open(page);
+      await page.getByRole("button", { name: "Change avatar" }).click();
+      const sheet = page.getByRole("dialog", { name: "Pick your look" });
+      await expect(sheet).toBeVisible();
+      await sheet.getByRole("radio", { name: "Portraits" }).click();
+      await expect(sheet.getByRole("radio", { name: "Portraits" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await expect(sheet.getByRole("listitem").locator("img")).toHaveCount(12);
+      await expectNoOverflow(page);
+      expect(await smallTargets(page)).toEqual([]);
+      await sheet.getByRole("button", { name: "Avatar 3" }).click();
+      await expect(sheet).toBeHidden();
+
+      await setName(page, "Asha");
+      await page.getByRole("button", { name: "Create a room" }).click();
+      await expectPlayers(page, 1);
+      const avatar = page.locator("section[aria-labelledby='players-title'] img").first();
+      await expect
+        .poll(async () => decodeURIComponent((await avatar.getAttribute("src")) ?? ""))
+        .toContain("Lorelei");
     });
 
     test("a full 12-seat lobby fits without page scroll", async ({ browser, baseURL }) => {

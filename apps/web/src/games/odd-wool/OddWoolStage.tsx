@@ -7,7 +7,7 @@ import {
   PhaseBanner,
   PressToRevealCard,
   SyncedCountdownBar,
-  avatarUri,
+  AvatarImage,
   haptic,
 } from "@mwp/ui";
 import { m } from "motion/react";
@@ -407,12 +407,10 @@ function OddWoolRound({
                         voteFor(player.playerId);
                       }}
                     >
-                      <img
-                        src={avatarUri(player.avatarSeed)}
-                        alt=""
-                        className="size-10 rounded-full"
-                        width={40}
-                        height={40}
+                      <AvatarImage
+                        avatarSeed={player.avatarSeed}
+                        size={40}
+                        className="size-10 shrink-0 rounded-full"
                       />
                       <span className="truncate font-semibold">{player.nickname}</span>
                     </button>
