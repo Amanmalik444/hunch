@@ -88,9 +88,7 @@ export class RoomServer extends Server<Env> {
   override onConnect(conn: Connection): Promise<void> | undefined {
     const room = this.load();
     if (!room) {
-      // The first frame closes quickly in `run`; an alarm catches silent hibernated sockets.
-      this.ctx.storage.kv.put(UNKNOWN_ROOM_KEY, Date.now() + UNKNOWN_ROOM_CLOSE_MS);
-      return this.scheduleUnknownRoom();
+      return this.rejectUnknownRoom(conn);
     }
     conn.setState({ sid: crypto.randomUUID(), at: Date.now() });
     return this.schedule(room, 1);
@@ -215,10 +213,17 @@ export class RoomServer extends Server<Env> {
   }
 
   private async scheduleUnknownRoom(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+    this.ctx.storage.kv.put(UNKNOWN_ROOM_KEY, Date.now() + UNKNOWN_ROOM_CLOSE_MS);
     const target = this.ctx.storage.kv.get<number>(UNKNOWN_ROOM_KEY) ?? Date.now();
     const current = await this.ctx.storage.getAlarm();
     if (current === null || target < current) {
       await this.ctx.storage.setAlarm(target);
     }
+  }
+
+  private async rejectUnknownRoom(conn: Connection): Promise<void> {
+    await this.scheduleUnknownRoom();
+    conn.close(CloseCode.roomGone, "room_not_found");
   }
 }
