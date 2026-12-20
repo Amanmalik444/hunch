@@ -77,6 +77,11 @@ for (const viewport of sizes) {
       await setName(page, "Asha");
       await expect(page.getByLabel("Got a room code?")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Choose avatar" })).toBeVisible();
+      const name = page.getByLabel("Your name");
+      await name.focus();
+      await name.fill("A");
+      await expect(name).toBeFocused();
+      await expect(page.getByLabel("Got a room code?")).toHaveCount(0);
     });
 
     test("legacy profiles do not bypass avatar confirmation", async ({ page }) => {
@@ -112,6 +117,7 @@ for (const viewport of sizes) {
 
       await setName(page, "Asha");
       await expect(page.getByLabel("Got a room code?")).toBeVisible();
+      await expect(page.getByLabel("Your name")).toBeFocused();
       const codeField = page.getByLabel("Got a room code?");
       const lineup = page.getByRole("list", { name: "Live and upcoming games" });
       await expect(lineup.getByRole("listitem")).toHaveCount(9);
