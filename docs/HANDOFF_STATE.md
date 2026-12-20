@@ -4,7 +4,7 @@ We just renamed the project to Hunch. The GitHub repository is [Amanmalik444/hun
 
 ## Status
 
-- Phases 0–3 are complete; Odd Wool is the first playable game. Phase 4 has not started.
+- Phases 0–4 are complete. Odd Wool and Hidden Mole are playable; Phase 5 has not started.
 - Production is at https://mobile-web-party.mercer-party.workers.dev. Current Worker version `05fe14b5-f2d5-4ab5-a97e-07df13fc149b` includes Hunch metadata, 12 Odd Wool categories, repeat avoidance, and the Midnight Flock identity.
 - The committed game has 12 curated packs, bounded recent-content avoidance, weighted Black Sheep selection, the Midnight Flock launch/background/role/mascot/reveal identity, one-shot clue-speaker highlight, and procedural sounds.
 - The maintainer completed a five-player Close Words round on WhatsApp and reported that the group loved it. Real-device clue handoff and pacing are therefore maintainer-validated.
@@ -16,7 +16,8 @@ We just renamed the project to Hunch. The GitHub repository is [Amanmalik444/hun
 
 - Close VS Code before the user moves the existing local folder to `/Users/aman/Desktop/hunch`, then reopen that folder. Do not move it while the workspace is open.
 - Generated pnpm shims contain absolute paths to the old folder. After the move, select Node 24 with `nvm use` and run `pnpm install --frozen-lockfile`; if old shim paths remain, `pnpm install --force --frozen-lockfile` recreates dependencies and shims. The checked VS Code settings use the home directory rather than the project path; Playwright's browser cache is under the home directory.
-- Begin Phase 4 only after explicit approval; do not treat the completed Phase 3 deployment as permission to start it automatically.
+- Hidden Mole supports 4–10 players, a 320-entry deck, optional 6+ Follower, exact guessing-to-discussion timer flip, game-sequence-stale action protection, private role projections, and original crimson-dossier role/mascot visuals.
+- Begin Phase 5 only after explicit approval; do not treat the completed Phase 4 gate as permission to start it automatically.
 - Update share artwork to Hunch separately if desired. Obtain approval before deploying branding or making any live-production changes.
 - Keep the Worker name `mobile-web-party`, the `RoomServer` Durable Object class/binding and migrations, and the existing workers.dev URL unchanged unless a production migration is separately approved. A migration would need a storage-preservation plan, the generated Worker build/deploy path, the Open Graph image URL, invite links, documentation, and any external integrations reviewed.
 
@@ -38,3 +39,5 @@ The build reported an existing warning about a client chunk exceeding 500 kB. Th
 The completed Midnight Flock integration was verified on 2026-12-20 with Node `v24.24.0` and pnpm `10.34.10`: Odd Wool tests (75), workspace typecheck, lint, all unit/integration tests (160), build, Playwright (20), formatting, SVG safety scan, and `git diff --check` passed. The main client retains the existing >500 kB warning; Odd Wool visuals are lazy-loaded into a 59.8 kB stage chunk, plus the 4.6 kB lobby tile.
 
 Deployment version `05fe14b5-f2d5-4ab5-a97e-07df13fc149b` was verified live: `/api/health` returned 200, the Midnight Flock lobby SVG returned 200, and a fresh three-player WebSocket game reached `1:peek` with projected secret visibility and no top-level secret leakage.
+
+Phase 4 was verified on 2026-12-20 with Node `v24.24.0` and pnpm `10.34.10`: Hidden Mole 28 tests, 191 total unit/integration tests, typecheck, lint, formatting, build, Wrangler type check, and 23 Playwright tests passed. The browser suite covers full five-player flows at 375×667 and 390×844 plus a ten-player 375×667 internal-layout assertion.

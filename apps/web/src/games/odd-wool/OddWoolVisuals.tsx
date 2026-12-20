@@ -49,6 +49,7 @@ function RevealLayer({
   animate,
   className = "",
   reducedMotion = false,
+  motionOnly = false,
 }: {
   src: string;
   label: string;
@@ -59,6 +60,7 @@ function RevealLayer({
   };
   className?: string;
   reducedMotion?: boolean;
+  motionOnly?: boolean;
 }) {
   const finalScale = animate.scale.at(-1) ?? animate.scale[0];
   const finalOpacity = animate.opacity.at(-1) ?? animate.opacity[0];
@@ -69,6 +71,7 @@ function RevealLayer({
       alt=""
       aria-hidden="true"
       data-reveal-layer={label}
+      data-reveal-motion={motionOnly || undefined}
       className={`odd-wool-reveal-layer pointer-events-none ${className}`}
       style={{ x: "-50%", y: "-50%" }}
       initial={
@@ -101,11 +104,13 @@ export function CaughtReveal({ children }: { children: ReactNode }) {
           <RevealLayer
             src={visuals.reveals.caught.spotlight}
             label="spotlight"
+            motionOnly
             animate={{ scale: [0.76, 1.18], opacity: [0, 0.9, 0] }}
           />
           <RevealLayer
             src={visuals.reveals.caught.sparks}
             label="sparks"
+            motionOnly
             animate={{ scale: [0.78, 1.16], opacity: [0, 1, 0], rotate: [0, 18] }}
           />
         </>
@@ -135,6 +140,7 @@ export function EscapedReveal({ children }: { children: ReactNode }) {
         <RevealLayer
           src={visuals.reveals.escaped.burst}
           label="burst"
+          motionOnly
           animate={{ scale: [0.72, 1.14], opacity: [0, 1, 0], rotate: [0, 12] }}
         />
       )}

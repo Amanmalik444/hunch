@@ -1,10 +1,13 @@
 import type { GameMeta, JsonValue, RoomSnapshot, SnapshotGame } from "@mwp/core";
 import type { HostCommand } from "@mwp/core";
 import { meta as oddWoolMeta } from "@mwp/odd-wool/meta";
+import { meta as hiddenMoleMeta } from "@mwp/hidden-mole/meta";
 import { lazy } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 import { OddWoolSettings } from "./odd-wool/OddWoolSettings.tsx";
 import oddWoolLobbyArt from "./odd-wool/assets/lobby/odd-wool-lobby-tile.svg?url";
+import hiddenMoleLobbyArt from "./hidden-mole/assets/lobby/hidden-mole-lobby-tile.svg?url";
+import { HiddenMoleSettings } from "./hidden-mole/HiddenMoleSettings.tsx";
 
 export interface GameStageProps {
   snapshot: RoomSnapshot;
@@ -36,6 +39,11 @@ export interface ClientGame {
 const OddWoolStage = lazy(() =>
   import("./odd-wool/OddWoolStage.tsx").then((module) => ({ default: module.OddWoolStage })),
 );
+const HiddenMoleStage = lazy(() =>
+  import("./hidden-mole/HiddenMoleStage.tsx").then((module) => ({
+    default: module.HiddenMoleStage,
+  })),
+);
 
 export const catalog: readonly ClientGame[] = [
   {
@@ -50,6 +58,19 @@ export const catalog: readonly ClientGame[] = [
     ],
     Stage: OddWoolStage,
     Settings: OddWoolSettings,
+  },
+  {
+    meta: hiddenMoleMeta,
+    art: hiddenMoleLobbyArt,
+    howTo: [
+      "The Master sees the secret. The Mole sees it too; Citizens only see their role.",
+      "Ask quick yes-or-no questions on the call.",
+      "When the word is solved, the discussion timer flips to equal the guessing time.",
+      "Lock one accusation. The guesser breaks a tie when their choice is tied.",
+      "Catch the Mole for the room to win; a timeout means everyone loses.",
+    ],
+    Stage: HiddenMoleStage,
+    Settings: HiddenMoleSettings,
   },
 ];
 

@@ -49,4 +49,7 @@
   .odd-wool-launch img {
     transform: none !important;
   }
+  [data-reveal-motion] {
+    display: none;
+  }
 }

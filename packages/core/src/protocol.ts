@@ -76,7 +76,7 @@ export const RoomClientMessage = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("SELECT_GAME"), gameId: GameId }),
   z.strictObject({ type: z.literal("UPDATE_CONFIG"), config: JsonValue }),
   z.strictObject({ type: z.literal("START_GAME") }),
-  z.strictObject({ type: z.literal("GAME_ACTION"), action: JsonValue }),
+  z.strictObject({ type: z.literal("GAME_ACTION"), seq: GameSeq, action: JsonValue }),
   z.strictObject({ type: z.literal("HOST_COMMAND"), action: HostCommand }),
   z.strictObject({ type: z.literal("LEAVE_ROOM") }),
 ]);

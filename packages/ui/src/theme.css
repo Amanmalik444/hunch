@@ -32,13 +32,29 @@
   from {
     transform: scaleX(var(--from));
   }
+
   to {
     transform: scaleX(0);
   }
 }
 
+@keyframes mole-heartbeat-rim {
+  50% {
+    transform: scale(1.05);
+    opacity: 0.82;
+  }
+}
+
+.mole-flip-timer-urgent {
+  animation: mole-heartbeat-rim 800ms ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .countdown-fill {
     animation-timing-function: steps(var(--steps), end);
+  }
+  .mole-flip-timer-urgent {
+    animation: none;
+    opacity: 1;
   }
 }

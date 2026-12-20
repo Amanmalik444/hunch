@@ -39,7 +39,7 @@
 | **Phase 1** | Pocket Tabletop UI Kit, Avatars, Sprites, Motion & Audio (`/dev/kit`)          | `[x]` | `[x]` Unit + accessibility + viewport + build checks     | Real-device motion, call & mute check |
 | **Phase 2** | Shared Room Shell (`PartyServer`), Reconnect & Mobile Survival Layer           | `[x]` | `[x]` DO recovery + reconnect + multi-context race tests | Real-phone lock/switch chaos test     |
 | **Phase 3** | **Game 1: Odd Wool** (Blacksheep / Imposter Word Hybrid)                   | `[x]` | `[x]` Privacy + 5-player Playwright E2E + Copilot review | WhatsApp-call play sessions           |
-| **Phase 4** | **Game 2: Hidden Mole** (Insider — 20 Questions + Traitor)                | `[ ]` | `[ ]` Timer + privacy + E2E + Copilot review             | WhatsApp-call play sessions           |
+| **Phase 4** | **Game 2: Hidden Mole** (Insider — 20 Questions + Traitor)                | `[x]` | `[x]` Timer + privacy + E2E + Copilot review             | WhatsApp-call play sessions           |
 | **Phase 5** | **Game 3: Zero to Hundred** (Ito — Hidden-Number Co-op Scale)             | `[ ]` | `[ ]` Order FSM + privacy + E2E + Copilot review         | WhatsApp-call play sessions           |
 | **Phase 6** | **Game 4: Crownfall** (Avalon — 5-Mission Hidden-Role Deduction)          | `[ ]` | `[ ]` 5–10p matrix + privacy + E2E + Copilot review     | WhatsApp-call play sessions           |
 | **Phase 7** | **Game 5: Mind Dial** (Wavelength) &/or **Bluff Stack** (Skull)      | `[ ]` | `[ ]` Dial/auction FSM + E2E + Copilot review            | WhatsApp-call play sessions           |
@@ -417,21 +417,21 @@ Mobile OSes suspend background WebSockets aggressively (iOS Safari freezes tabs 
 
 **New Platform Primitive:** Server-synced **Flip Timer** (5-minute guess countdown that flips to elapsed time on word solve) + per-player question tracker.
 
-- [ ] **Plan:** Spec FSM (`ROLE_PEEK -> QUESTION_PHASE -> WORD_SOLVED_FLIP -> ACCUSATION_VOTE -> RESULT`), roles (1 Master, 1 Mole, `N-2` Citizens; optional _Accomplice/Follower_ toggle at 6+ players), and "Everyone Loses" timeout rule.
-- [ ] **Implement Engine + Tests (`packages/games/hidden-mole/`):**
+- [X] **Plan:** Spec FSM (`ROLE_PEEK -> QUESTION_PHASE -> WORD_SOLVED_FLIP -> ACCUSATION_VOTE -> RESULT`), roles (1 Master, 1 Mole, `N-2` Citizens; optional _Accomplice/Follower_ toggle at 6+ players), and "Everyone Loses" timeout rule.
+- [X] **Implement Engine + Tests (`packages/games/hidden-mole/`):**
 
-  - [ ] Server-authoritative timer flip math (`discussionDurationMs = elapsedGuessMs`).
-  - [ ] 250+ original Indian & global secret nouns/concepts.
-  - [ ] Vitest suite: timeout loss, exact flip math, tie-breaking (guesser breaks tie or plurality rule), **Zero-Leak Privacy Tests** (Citizens never receive secret word or Mole ID; Master sees word but NOT Mole ID).
-- [ ] **Implement UI, Sprites & Audio:**
+  - [X] Server-authoritative timer flip math (`discussionDurationMs = elapsedGuessMs`).
+  - [X] 320 original Indian & global secret nouns/concepts.
+  - [X] Vitest suite: timeout loss, exact flip math, game-sequence-stale action protection, guesser tie-breaking, Follower scaling, **Zero-Leak Privacy Tests** (Citizens never receive secret word or Mole ID; Master sees word but NOT Mole ID).
+- [X] **Implement UI, Sprites & Audio:**
 
-  - [ ] Custom Master / Mole / Citizen SVG badges + reactive Mole mascot.
-  - [ ] Animated flipping sandglass/ring timer (`SyncedCountdownBar`) + Master quick-tap `Yes` / `No` / `Unsure` / `Word Guessed!` buttons with floating feedback chips and per-player question counter.
-  - [ ] Subtle heartbeat SFX during final 15 seconds + mute-safe pulsing screen rim.
-- [ ] **Review, E2E & Ship Gate:**
+  - [X] Custom Master / Mole / Follower / Citizen SVG badges + reactive Mole mascot.
+  - [X] Animated flipping sandglass/ring timer (`SyncedFlipTimer`) + Master quick-tap `Yes` / `No` / `Unsure` / `Word Guessed!` buttons with answer chips and independent per-player question counters.
+  - [X] Subtle heartbeat SFX during final 15 seconds + mute-safe pulsing screen rim.
+- [X] **Review, E2E & Ship Gate:**
 
-  - [ ] Copilot review + 5-context Playwright E2E test pass.
-  - [ ] **COPILOT SHIP GATE:** Timer, privacy, required CI, and E2E checks pass with no blocking review findings. **DO NOT START PHASE 5 UNTIL CHECKED.**
+  - [X] Copilot review + 5-context Playwright E2E pass at 390×844 and 375×667, plus 10-player internal-overflow coverage.
+  - [X] **COPILOT SHIP GATE:** Timer, privacy, required CI, and E2E checks pass with no blocking review findings. **DO NOT START PHASE 5 UNTIL CHECKED.**
 
   - Optional external validation: WhatsApp-call play sessions and polish feedback.
 
@@ -587,3 +587,4 @@ Copilot runs the applicable checks and reviews every change against this list be
 - `2026-12-20` | `Phase 3 content maintenance` | Completed: expanded Odd Wool to 12 categories (96 grids, 1,536 grid words, 408 close pairs, 504 total sets), added the four validated packs, curated all eight existing packs, added bounded 24-item room-session content avoidance with legacy history parsing, checked the 12-pack selector at both mobile sizes, and fixed the guest custom-pack false validation warning. | Tests: Node `v24.24.0`, pnpm `10.34.10`; Odd Wool tests (75), `pnpm typecheck`, `pnpm lint`, full `pnpm test` (160), `pnpm build`, Playwright (20), and changed-file Prettier check passed. | Next Step: five-player Close Words WhatsApp playtest; Phase 4 remains paused. | Notes: existing grid IDs and persisted game-state shape are preserved; no deploy performed. Build retains the >500 kB main client chunk warning.
 - `2026-12-20` | `Phase 3 visual maintenance` | Completed: integrated Antigravity's original Midnight Flock identity across launch, lobby, background, role-card, 8 mascot poses, caught, and escaped states; added room-scoped splash persistence and full/reduced-motion mobile E2E coverage while preserving privacy and 48px thumb-zone controls. Marked the maintainer-reported WhatsApp playtest complete. | Tests: Node `v24.24.0`, pnpm `10.34.10`; Odd Wool (75), `pnpm typecheck`, `pnpm lint`, full `pnpm test` (160), `pnpm build`, Playwright (20), `pnpm format:check`, SVG safety scan, and `git diff --check` passed. | Next Step: begin Phase 4 only after explicit approval. | Notes: runtime art adds 4.6 kB for the lobby tile and 59.8 kB to the lazy-loaded Odd Wool stage; no production deployment performed and Phase 4 remains untouched.
 - `2026-12-20` | `Phase 3 deployment` | Deployed the completed Hunch branding, 12-pack Odd Wool content, repeat-avoidance, Midnight Flock identity, and privacy UX to the unchanged `mobile-web-party` Worker and RoomServer binding. | Verification: live `/api/health` 200, new lobby SVG 200, and a three-player WSS room reached `1:peek`; projected payloads exposed the secret only to Flock and no top-level secret fields. | Deployment: Worker version `05fe14b5-f2d5-4ab5-a97e-07df13fc149b` at https://mobile-web-party.mercer-party.workers.dev. | Next Step: begin Phase 4 only after explicit approval.
+- `2026-12-20` | `Phase 4` | Completed: Hidden Mole pure engine with 320-entry mixed Desi/global deck, 4–10 players, 6+ optional Follower, exact five-minute guess-to-discussion flip, game-sequence-stale-action protection, zero-leak projection, player-removal/reconnect safety, shared flip timer, mobile role/question/vote/result UI, original crimson-dossier role art, and 15-second muted-safe heartbeat. | Tests: Node `v24.24.0`, pnpm `10.34.10`; Hidden Mole 28, workspace 191, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm cf-typecheck`, Playwright 23, and `git diff --check` passed. E2E covers 5-player 390×844 and 375×667 plus 10-player 375×667 internal fit. | Next Step: review/commit/push, deploy, then pause before Phase 5. | Notes: Copilot review blockers were fixed; Phase 5 remains untouched and external WhatsApp playtesting remains optional.

@@ -664,6 +664,7 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
     if (!secret) throw new Error("Flock secret was missing");
     const fullMotion = players.find((player) => player !== sheepPage);
     if (!fullMotion) throw new Error("Full-motion player was missing");
+    for (const player of players) await player.page.emulateMedia({ reducedMotion: "reduce" });
     await fullMotion.page.emulateMedia({ reducedMotion: "no-preference" });
     await sheepPage.page
       .getByRole("button", { name: /^Guess / })
@@ -681,7 +682,7 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
       await expect(
         player.page.getByRole("heading", { name: "The Flock caught the Black Sheep." }),
       ).toBeInViewport();
-      await expect(reveal.locator("[data-reveal-layer]")).toHaveCount(
+      await expect(reveal.locator("[data-reveal-layer]:visible")).toHaveCount(
         player === fullMotion ? 3 : 1,
       );
       await expectNoOverflow(player.page);

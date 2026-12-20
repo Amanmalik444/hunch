@@ -163,6 +163,7 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
   const [menu, setMenu] = useState(false);
   const [offlineTap, setOfflineTap] = useState(0);
   const { snapshot, status, ended, seat, error, notice } = state;
+  const gameSeq = snapshot?.game?.seq;
   const screen = ended
     ? `ended:${ended}`
     : seat === "needs_join"
@@ -291,7 +292,8 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
             snapshot={snapshot}
             clockOffsetMs={state.clockOffsetMs}
             act={(action) => {
-              send({ type: "GAME_ACTION", action });
+              if (gameSeq === undefined) return;
+              send({ type: "GAME_ACTION", seq: gameSeq, action });
             }}
             command={(action) => {
               send({ type: "HOST_COMMAND", action });

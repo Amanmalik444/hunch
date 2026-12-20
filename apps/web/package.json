@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@mwp/core": "workspace:*",
+    "@mwp/hidden-mole": "workspace:*",
     "@mwp/odd-wool": "workspace:*",
     "@mwp/ui": "workspace:*",
     "@phosphor-icons/react": "2.1.10",

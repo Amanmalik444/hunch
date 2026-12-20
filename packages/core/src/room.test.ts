@@ -488,10 +488,9 @@ describe("games inside the room", () => {
     const spectator = harness.view(3);
     expect(spectator.game).toMatchObject({ view: null, players: [uuid(1), uuid(2)] });
     expect(spectator.players[2]).toMatchObject({ inGame: false });
-    expect(errorOf(harness.send("s3", { type: "GAME_ACTION", action: { type: "tap" } }))).toEqual({
-      type: "ERROR",
-      reason: "not_in_game",
-    });
+    expect(
+      errorOf(harness.send("s3", { type: "GAME_ACTION", seq: 1, action: { type: "tap" } })),
+    ).toEqual({ type: "ERROR", reason: "not_in_game" });
     harness.send("s1", host({ command: "PLAY_AGAIN", seq: 1 }));
     expect(harness.view(3).game?.players).toHaveLength(3);
     expect(harness.room.notice).toMatchObject({ kind: "game_restarted" });
@@ -500,27 +499,27 @@ describe("games inside the room", () => {
   it("rejects malformed and out-of-phase actions and skips no-op broadcasts", () => {
     const harness = startedTally(2);
     expect(
-      errorOf(harness.send("s2", { type: "GAME_ACTION", action: { type: "steal" } })),
+      errorOf(harness.send("s2", { type: "GAME_ACTION", seq: 1, action: { type: "steal" } })),
     ).toMatchObject({ reason: "action_rejected", detail: INVALID_ACTION });
-    expect(harness.send("s2", { type: "GAME_ACTION", action: { type: "noop" } }).changed).toBe(
-      false,
-    );
+    expect(
+      harness.send("s2", { type: "GAME_ACTION", seq: 1, action: { type: "noop" } }).changed,
+    ).toBe(false);
     expect(errorOf(harness.send("s1", { type: "SET_READY", ready: true }))).toMatchObject({
       reason: "out_of_phase",
     });
     for (let tap = 0; tap < 3; tap++) {
-      harness.send("s1", { type: "GAME_ACTION", action: { type: "tap" } });
+      harness.send("s1", { type: "GAME_ACTION", seq: 1, action: { type: "tap" } });
     }
     expect(harness.view(1).game?.over).toBe(true);
     expect(
-      errorOf(harness.send("s1", { type: "GAME_ACTION", action: { type: "tap" } })),
+      errorOf(harness.send("s1", { type: "GAME_ACTION", seq: 1, action: { type: "tap" } })),
     ).toMatchObject({ reason: "out_of_phase" });
   });
 
   it("runs due deadlines before applying a late action", () => {
     const harness = startedTally(2);
     harness.now += 10_000;
-    const late = harness.send("s1", { type: "GAME_ACTION", action: { type: "tap" } });
+    const late = harness.send("s1", { type: "GAME_ACTION", seq: 1, action: { type: "tap" } });
     expect(errorOf(late)).toMatchObject({ reason: "out_of_phase" });
     expect(harness.view(1).game?.over).toBe(true);
   });
@@ -583,6 +582,20 @@ describe("games inside the room", () => {
       replies: [],
     });
     expect(harness.view(1).game?.seq).toBe(2);
+    expect(
+      harness.send("s1", {
+        type: "GAME_ACTION",
+        seq: 1,
+        action: { type: "tap" },
+      }),
+    ).toMatchObject({ changed: false, syncSelf: true });
+    expect(
+      harness.send("s1", {
+        type: "GAME_ACTION",
+        seq: 2,
+        action: { type: "tap" },
+      }).changed,
+    ).toBe(true);
 
     harness.send("s1", host({ command: "RESET_TO_LOBBY", seq: 2 }));
     harness.send("s1", { type: "START_GAME" });
@@ -624,7 +637,11 @@ describe("games inside the room", () => {
     const harness = Harness.seated(2);
     harness.send("s1", { type: "SELECT_GAME", gameId: "boom" });
     harness.send("s1", { type: "START_GAME" });
-    const result = harness.send("s2", { type: "GAME_ACTION", action: { type: "tap" } });
+    const result = harness.send("s2", {
+      type: "GAME_ACTION",
+      seq: 1,
+      action: { type: "tap" },
+    });
     expect(result.fault).toBeInstanceOf(Error);
     expect(harness.room.game).toBeNull();
     expect(harness.room.notice).toMatchObject({ kind: "game_reset" });

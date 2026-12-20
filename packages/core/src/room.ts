@@ -288,6 +288,10 @@ class RoomReducer {
         this.removeSeat(seat, "left");
         return;
       case "GAME_ACTION":
+        if (!this.room.game || message.seq !== this.room.game.seq) {
+          this.syncSelf = true;
+          return;
+        }
         this.gameAction(seat, message.action);
         return;
     }

@@ -78,7 +78,7 @@ function GameCard({
           src={game.art}
           alt=""
           aria-hidden="true"
-          data-testid="odd-wool-lobby-art"
+          data-testid={`${meta.id}-lobby-art`}
           className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25"
         />
       )}
