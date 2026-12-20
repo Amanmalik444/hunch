@@ -5,7 +5,7 @@ We just renamed the project to Hunch. The GitHub repository is [Amanmalik444/hun
 ## Status
 
 - Phases 0–4 are complete. Odd Wool and Hidden Mole are playable; Phase 5 has not started.
-- Production is at https://mobile-web-party.mercer-party.workers.dev. Current Worker version `05fe14b5-f2d5-4ab5-a97e-07df13fc149b` includes Hunch metadata, 12 Odd Wool categories, repeat avoidance, and the Midnight Flock identity.
+- Production is at https://mobile-web-party.mercer-party.workers.dev. Current Worker version `6cb5238a-96bb-4329-a190-45c4e80e3e06` includes Hunch metadata, 12 Odd Wool categories, repeat avoidance, the Midnight Flock identity, and Hidden Mole.
 - The committed game has 12 curated packs, bounded recent-content avoidance, weighted Black Sheep selection, the Midnight Flock launch/background/role/mascot/reveal identity, one-shot clue-speaker highlight, and procedural sounds.
 - The maintainer completed a five-player Close Words round on WhatsApp and reported that the group loved it. Real-device clue handoff and pacing are therefore maintainer-validated.
 - The private opening copy remains “Islamic Dessert 🥧”. The existing share image still displays “Mobile Web Party”; the image and the handoff's `share-art/` directory were not changed.
@@ -41,3 +41,5 @@ The completed Midnight Flock integration was verified on 2026-12-20 with Node `v
 Deployment version `05fe14b5-f2d5-4ab5-a97e-07df13fc149b` was verified live: `/api/health` returned 200, the Midnight Flock lobby SVG returned 200, and a fresh three-player WebSocket game reached `1:peek` with projected secret visibility and no top-level secret leakage.
 
 Phase 4 was verified on 2026-12-20 with Node `v24.24.0` and pnpm `10.34.10`: Hidden Mole 28 tests, 191 total unit/integration tests, typecheck, lint, formatting, build, Wrangler type check, and 23 Playwright tests passed. The browser suite covers full five-player flows at 375×667 and 390×844 plus a ten-player 375×667 internal-layout assertion.
+
+Deployment version `6cb5238a-96bb-4329-a190-45c4e80e3e06` was verified live: `/api/health` returned 200, the Hidden Mole client chunk loaded, and a four-player WebSocket room reached `question_phase` with exactly one Master and Mole, secret visibility limited to those roles, Citizen Mole identity hidden, and a stale game-sequence action ignored.
