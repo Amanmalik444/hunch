@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 224" width="160" height="224" fill="none" role="img" aria-label="Flock role card">
+  <rect x="6" y="6" width="148" height="212" rx="18" fill="#FBF8F1" stroke="#10B981" stroke-width="3"/>
+  <rect x="16" y="16" width="128" height="192" rx="12" stroke="#10B981" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="29" cy="29" r="3.5" fill="#10B981"/>
+  <circle cx="131" cy="29" r="3.5" fill="#10B981"/>
+  <circle cx="29" cy="195" r="3.5" fill="#10B981"/>
+  <circle cx="131" cy="195" r="3.5" fill="#10B981"/>
+  <g id="emblem-flock">
+    <circle cx="80" cy="108" r="44" fill="#10B981" opacity="0.14"/>
+    <circle cx="80" cy="108" r="36" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+    <g transform="translate(38 72) scale(0.70)">
+      <path d="M32 71 C21 71 15 62 19 52 C14 43 20 31 31 30 C34 18 47 13 58 18 C67 12 81 17 85 28 C97 29 105 40 101 51 C106 61 99 72 87 72 C81 80 69 83 60 79 C50 83 38 80 32 71 Z" fill="#FBF8F1" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+      <ellipse cx="60" cy="53" rx="22" ry="16" fill="#1C212E"/>
+      <circle cx="51" cy="51" r="3.5" fill="#FBF8F1"/>
+      <circle cx="69" cy="51" r="3.5" fill="#FBF8F1"/>
+      <path d="M55 60 Q60 64 65 60" stroke="#FBF8F1" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <rect x="52" y="160" width="56" height="5" rx="2.5" fill="#10B981"/>
+  </g>
+</svg>

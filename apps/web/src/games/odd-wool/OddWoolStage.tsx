@@ -12,10 +12,20 @@ import {
 } from "@mwp/ui";
 import type { SoundCue } from "@mwp/ui";
 import { m, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { button } from "../../components/RoomFrame.tsx";
 import { useSound } from "../../lib/sound.tsx";
+import {
+  CaughtReveal,
+  EscapedReveal,
+  OddWoolBackground,
+  OddWoolLaunch,
+  OddWoolMascot,
+} from "./OddWoolVisuals.tsx";
+import type { WoolMascotMood } from "./visuals.ts";
+import { visuals } from "./visuals.ts";
+import "./odd-wool.css";
 
 const phaseNames: Record<Phase, string> = {
   peek: "Secret peek",
@@ -44,49 +54,18 @@ const outcomeSounds: Record<Outcome, SoundCue> = {
   void: "buzzer",
 };
 
-type MascotMood = "idle" | "peeking" | "sweating" | "caught" | "victory";
-
-function RoleEmblem({ role }: { role: OddWoolView["me"]["role"] }) {
-  return (
-    <svg viewBox="0 0 48 48" className="size-12" aria-hidden="true">
-      <circle cx="24" cy="24" r="22" fill="var(--color-panel)" stroke="var(--color-wool-gold)" />
-      {role === "unknown" ? (
-        <text
-          x="24"
-          y="32"
-          fill="var(--color-ivory)"
-          fontSize="25"
-          fontWeight="700"
-          textAnchor="middle"
-        >
-          ?
-        </text>
-      ) : (
-        <>
-          <path
-            d="M13 29c-4-2-3-8 1-9 0-5 6-7 9-3 4-4 10-1 10 3 5 0 7 6 3 9-1 5-7 6-11 3-4 3-10 2-12-3Z"
-            fill={role === "sheep" ? "var(--color-ink)" : "var(--color-ivory)"}
-            stroke="var(--color-wool-gold)"
-            strokeWidth="2"
-          />
-          <path
-            d="M20 24h.1M28 24h.1M22 29q2 2 4 0"
-            fill="none"
-            stroke={role === "sheep" ? "var(--color-ivory)" : "var(--color-ink)"}
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </>
-      )}
-    </svg>
-  );
-}
-
 function PrivateCard({ view }: { view: OddWoolView }) {
   const { role, word, secretIndex } = view.me;
   return (
     <div className="grid min-w-0 justify-items-center gap-1 text-center wrap-anywhere">
-      <RoleEmblem role={role} />
+      <img
+        src={visuals.roles[role]}
+        alt=""
+        aria-hidden="true"
+        data-testid="odd-wool-role-card"
+        data-role={role}
+        className="odd-wool-card-art"
+      />
       <p className="text-xs font-bold tracking-widest uppercase">{view.topic}</p>
       {role === "sheep" ? (
         <>
@@ -104,187 +83,6 @@ function PrivateCard({ view }: { view: OddWoolView }) {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function BlackSheepMascot({ mood }: { mood: MascotMood }) {
-  return (
-    <m.svg
-      viewBox="0 0 120 90"
-      className="mx-auto h-16 w-24"
-      aria-hidden="true"
-      animate={
-        mood === "caught"
-          ? { y: [0, 3, 0], rotate: [0, -12, -8], scale: [1, 0.89, 0.94] }
-          : {
-              y: mood === "peeking" ? -3 : 0,
-              rotate: mood === "sweating" ? 4 : 0,
-              scale: mood === "victory" ? 1.08 : 1,
-            }
-      }
-      transition={
-        mood === "caught"
-          ? { duration: 0.78, times: [0, 0.18, 1], ease: "easeOut" }
-          : { type: "spring", stiffness: 340, damping: 24 }
-      }
-    >
-      <path
-        d="M25 67c-13 0-19-9-16-19-7-10 0-22 11-22 2-13 17-18 27-9 10-10 26-7 31 5 15-5 27 5 25 17 12 7 11 25-2 29-8 12-24 13-34 5-11 9-27 8-35-1-3 3-8 5-13 5Z"
-        fill="var(--color-panel)"
-        stroke="var(--color-wool-gold)"
-        strokeWidth="4"
-      />
-      {mood === "caught" ? (
-        <g fill="none" stroke="var(--color-ivory)" strokeWidth="4" strokeLinecap="round">
-          <path d="m41 48 12 12m0-12L41 60m27-12 12 12m0-12L68 60" />
-          <path d="M47 72q13-12 26 0" />
-        </g>
-      ) : (
-        <>
-          <path
-            d="M39 54q8-11 16 0M68 54q8-11 16 0"
-            fill="none"
-            stroke="var(--color-ivory)"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          {mood === "victory" ? (
-            <path
-              d="M45 67q15 17 30 0"
-              fill="none"
-              stroke="var(--color-wool-gold)"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          ) : (
-            <path
-              d="M48 69h24"
-              fill="none"
-              stroke="var(--color-ivory)"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          )}
-        </>
-      )}
-      {mood === "sweating" && <path d="M99 24q10 14 0 16t0-16Z" fill="var(--color-order-cyan)" />}
-    </m.svg>
-  );
-}
-
-const caughtSparks = [
-  { kind: "rect", x: 35.8, y: 48, size: 8.4, rotate: -113, fill: "var(--color-wool-gold)" },
-  { kind: "dot", x: 60.7, y: 28.2, size: 3.6, rotate: 0, fill: "var(--color-ok)" },
-  { kind: "rect", x: 110, y: 18, size: 6.8, rotate: -45, fill: "var(--color-ivory)" },
-  { kind: "dot", x: 159.3, y: 28.2, size: 3.6, rotate: 0, fill: "var(--color-ok)" },
-  { kind: "rect", x: 184.2, y: 48, size: 8.4, rotate: 23, fill: "var(--color-wool-gold)" },
-  { kind: "dot", x: 186.1, y: 80.8, size: 3.2, rotate: 0, fill: "var(--color-wool-gold)" },
-  { kind: "dot", x: 33.9, y: 80.8, size: 3.2, rotate: 0, fill: "var(--color-wool-gold)" },
-] as const;
-
-// Layers from docs/asset-handoff/motion/layers, centred on the 220x132 sheep slot.
-function CaughtReveal({ children }: { children: ReactNode }) {
-  const reduceMotion = useReducedMotion();
-  const layer = "pointer-events-none absolute top-1/2 left-1/2 h-[132px] w-[220px] -translate-1/2";
-  return (
-    <div className="relative mx-auto grid h-24 w-24 place-items-center" data-testid="caught-reveal">
-      <m.svg
-        viewBox="0 0 220 132"
-        className={layer}
-        aria-hidden="true"
-        initial={{ opacity: reduceMotion ? 1 : 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.14, duration: 0.64 }}
-      >
-        <ellipse
-          cx="110"
-          cy="66"
-          rx="60"
-          ry="39"
-          fill="none"
-          stroke="var(--color-wool-gold)"
-          strokeWidth="2"
-          strokeOpacity="0.4"
-          strokeDasharray="6 6"
-        />
-        <ellipse
-          cx="110"
-          cy="66"
-          rx="52"
-          ry="33"
-          fill="none"
-          stroke="var(--color-ok)"
-          strokeWidth="1.5"
-          strokeOpacity="0.28"
-        />
-      </m.svg>
-      {!reduceMotion && (
-        <>
-          <svg viewBox="0 0 220 132" className={layer} aria-hidden="true">
-            <m.ellipse
-              cx="110"
-              cy="66"
-              rx="64"
-              ry="42"
-              fill="none"
-              stroke="var(--color-wool-gold)"
-              strokeWidth="3.5"
-              strokeOpacity="0.9"
-              style={{ transformOrigin: "110px 66px", transformBox: "view-box" }}
-              initial={{ scale: 0.75, opacity: 0 }}
-              animate={{ scale: 1.28, opacity: [0, 0.88, 0] }}
-              transition={{ delay: 0.1, duration: 0.4, ease: "easeOut" }}
-            />
-            <m.ellipse
-              cx="110"
-              cy="66"
-              rx="54"
-              ry="34"
-              fill="none"
-              stroke="var(--color-ok)"
-              strokeWidth="2.5"
-              strokeOpacity="0.75"
-              style={{ transformOrigin: "110px 66px", transformBox: "view-box" }}
-              initial={{ scale: 0.81, opacity: 0 }}
-              animate={{ scale: 1.29, opacity: [0, 0.68, 0] }}
-              transition={{ delay: 0.14, duration: 0.4, ease: "easeOut" }}
-            />
-          </svg>
-          <m.svg
-            viewBox="0 0 220 132"
-            className={layer}
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.6, rotate: 0, y: 0 }}
-            animate={{ opacity: [0, 1, 0], scale: 1, rotate: 70, y: 6 }}
-            transition={{ delay: 0.14, duration: 0.5, ease: "easeOut" }}
-          >
-            {caughtSparks.map((spark) =>
-              spark.kind === "dot" ? (
-                <circle
-                  key={`${spark.x}:${spark.y}`}
-                  cx={spark.x}
-                  cy={spark.y}
-                  r={spark.size}
-                  fill={spark.fill}
-                />
-              ) : (
-                <rect
-                  key={`${spark.x}:${spark.y}`}
-                  x={spark.x - spark.size / 2}
-                  y={spark.y - spark.size / 2}
-                  width={spark.size}
-                  height={spark.size}
-                  rx="1.2"
-                  fill={spark.fill}
-                  transform={`rotate(${spark.rotate} ${spark.x} ${spark.y})`}
-                />
-              ),
-            )}
-          </m.svg>
-        </>
-      )}
-      <div className="relative">{children}</div>
     </div>
   );
 }
@@ -378,16 +176,25 @@ function OddWoolRound({
     }
   }, [cueKey, outcome, sound, speaking, view.phase]);
 
-  const mood: MascotMood =
+  const mood: WoolMascotMood =
     view.phase === "result" && reveal?.outcome === "stolen"
-      ? "victory"
+      ? view.final
+        ? "victory"
+        : "escaped"
       : view.phase === "result" && reveal?.outcome === "caught"
         ? "caught"
-        : view.phase === "peek"
-          ? "peeking"
-          : view.phase === "vote" || view.phase === "tiebreak" || view.phase === "steal"
-            ? "sweating"
-            : "idle";
+        : view.phase === "result" &&
+            (reveal?.outcome === "wrong_pick" ||
+              reveal?.outcome === "tie" ||
+              reveal?.outcome === "no_votes")
+          ? "escaped"
+          : view.phase === "result"
+            ? "idle"
+            : view.phase === "peek"
+              ? "peeking"
+              : view.phase === "vote" || view.phase === "tiebreak" || view.phase === "steal"
+                ? "sweating"
+                : "idle";
 
   function voteFor(target: string) {
     act({
@@ -406,7 +213,9 @@ function OddWoolRound({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="odd-wool-stage relative isolate flex min-h-0 flex-1 flex-col gap-3">
+      <OddWoolLaunch roomCode={snapshot.code} gameSeq={game.seq} />
+      <OddWoolBackground />
       <PhaseBanner title={phaseNames[view.phase]}>
         <div className="grid gap-2">
           <p className="text-sm text-muted">
@@ -465,6 +274,10 @@ function OddWoolRound({
                     : "Listen for a clue that doesn’t fit."}
                 </p>
               </div>
+              <OddWoolMascot
+                mood={speaking ? "thinking" : "listening"}
+                className="ml-auto h-10 w-12 shrink-0"
+              />
             </div>
             <p className="flex items-center gap-2 border-t border-white/10 pt-2 text-sm font-semibold">
               <ArrowRightIcon size={16} className="shrink-0 text-wool-gold" aria-hidden="true" />
@@ -494,7 +307,7 @@ function OddWoolRound({
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 340, damping: 24 }}
         >
-          {view.phase !== "clues" && view.phase !== "result" && <BlackSheepMascot mood={mood} />}
+          {view.phase !== "clues" && view.phase !== "result" && <OddWoolMascot mood={mood} />}
 
           {view.phase === "peek" && (
             <div className="grid gap-2">
@@ -505,6 +318,15 @@ function OddWoolRound({
                 label="Hold to peek"
                 revealedLabel="Release to hide"
                 soundHandled
+                concealed={
+                  <img
+                    src={visuals.cardBack}
+                    alt=""
+                    aria-hidden="true"
+                    data-testid="odd-wool-card-back"
+                    className="odd-wool-card-art"
+                  />
+                }
                 onReveal={() => {
                   void sound.play("peekHold");
                   haptic("peek");
@@ -645,10 +467,14 @@ function OddWoolRound({
               <div className="grid gap-2 rounded-2xl border border-wool-gold/50 bg-panel p-4 text-center">
                 {reveal.outcome === "caught" ? (
                   <CaughtReveal>
-                    <BlackSheepMascot mood={mood} />
+                    <OddWoolMascot mood={mood} />
                   </CaughtReveal>
+                ) : mood === "escaped" || mood === "victory" ? (
+                  <EscapedReveal>
+                    <OddWoolMascot mood={mood} />
+                  </EscapedReveal>
                 ) : (
-                  <BlackSheepMascot mood={mood} />
+                  <OddWoolMascot mood={mood} />
                 )}
                 <h3 className="text-xl font-bold">{outcomes[reveal.outcome]}</h3>
                 {Object.keys(reveal.imposters).length > 0 && (
@@ -752,6 +578,15 @@ function OddWoolRound({
               revealedLabel="Release to hide"
               placement="above"
               soundHandled
+              concealed={
+                <img
+                  src={visuals.cardBack}
+                  alt=""
+                  aria-hidden="true"
+                  data-testid="odd-wool-card-back"
+                  className="odd-wool-card-art"
+                />
+              }
               onReveal={() => {
                 void sound.play("peekHold");
                 haptic("peek");

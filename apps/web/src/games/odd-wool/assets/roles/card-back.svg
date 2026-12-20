@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 224" width="160" height="224" fill="none" role="img" aria-label="Odd Wool card back">
+  <rect x="6" y="6" width="148" height="212" rx="18" fill="#0D1E1A" stroke="#F59E0B" stroke-width="3"/>
+  <rect x="16" y="16" width="128" height="192" rx="12" stroke="#10B981" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="29" cy="29" r="3.5" fill="#F59E0B"/>
+  <circle cx="131" cy="29" r="3.5" fill="#F59E0B"/>
+  <circle cx="29" cy="195" r="3.5" fill="#F59E0B"/>
+  <circle cx="131" cy="195" r="3.5" fill="#F59E0B"/>
+  <g id="back-lattice">
+    <path d="M34 28 L42 36 L34 44 L26 36 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M62 28 L70 36 L62 44 L54 36 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M90 28 L98 36 L90 44 L82 36 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M118 28 L126 36 L118 44 L110 36 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M34 56 L42 64 L34 72 L26 64 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M62 56 L70 64 L62 72 L54 64 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M90 56 L98 64 L90 72 L82 64 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M118 56 L126 64 L118 72 L110 64 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M34 84 L42 92 L34 100 L26 92 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M62 84 L70 92 L62 100 L54 92 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M90 84 L98 92 L90 100 L82 92 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M118 84 L126 92 L118 100 L110 92 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M34 112 L42 120 L34 128 L26 120 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M62 112 L70 120 L62 128 L54 120 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M90 112 L98 120 L90 128 L82 120 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M118 112 L126 120 L118 128 L110 120 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M34 140 L42 148 L34 156 L26 148 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M62 140 L70 148 L62 156 L54 148 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M90 140 L98 148 L90 156 L82 148 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M118 140 L126 148 L118 156 L110 148 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M34 168 L42 176 L34 184 L26 176 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M62 168 L70 176 L62 184 L54 176 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M90 168 L98 176 L90 184 L82 176 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+    <path d="M118 168 L126 176 L118 184 L110 176 Z" stroke="#6EE7B7" stroke-width="1.2" opacity="0.18"/>
+  </g>
+  <g id="back-crest">
+    <circle cx="80" cy="112" r="34" fill="#081210" stroke="#F59E0B" stroke-width="2.5"/>
+    <circle cx="80" cy="112" r="25" stroke="#10B981" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <circle cx="80" cy="112" r="11" fill="#F59E0B"/>
+    <path d="M75 113 C75 107 84 107 85 112 C85.5 116 80 118 78 115" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="76" cy="108" r="2" fill="#FBBF24"/>
+  </g>
+</svg>

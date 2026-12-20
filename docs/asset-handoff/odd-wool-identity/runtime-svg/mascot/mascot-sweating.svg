@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100" fill="none" role="img" aria-label="Odd Wool Black Sheep mascot - sweating">
+  <g id="shadow">
+    <ellipse cx="60" cy="91" rx="34" ry="6" fill="#040807" opacity="0.45"/>
+  </g>
+  <g id="left-ear" transform="rotate(12 24 48)">
+    <path d="M23 44 L7 48 L17 59 L27 54 Z" fill="#0D1219" stroke="#F59E0B" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  <g id="right-ear" transform="rotate(-12 96 48)">
+    <path d="M97 44 L113 48 L103 59 L93 54 Z" fill="#0D1219" stroke="#F59E0B" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  <g id="wool-body">
+    <path d="M32 71 C21 71 15 62 19 52 C14 43 20 31 31 30 C34 18 47 13 58 18 C67 12 81 17 85 28 C97 29 105 40 101 51 C106 61 99 72 87 72 C81 80 69 83 60 79 C50 83 38 80 32 71 Z" fill="#171D28" stroke="#F59E0B" stroke-width="3.5" stroke-linejoin="round"/>
+    <ellipse cx="60" cy="53" rx="28" ry="20" fill="#0D1219"/>
+  </g>
+  <g id="gold-curl" transform="translate(0 0)">
+    <circle cx="59" cy="23" r="9.5" fill="#F59E0B" stroke="#111827" stroke-width="1.8"/>
+    <path d="M55 24 C55 19.5 62.5 19 63 23.5 C63.4 27 59 28.2 57.5 26 C56.6 24.7 57.8 23 59.5 23.4" stroke="#111827" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="55.5" cy="19.5" r="1.7" fill="#FBBF24"/>
+  </g>
+  <g id="eyebrows">
+    <path d="M41 43 L53 39" stroke="#FBF8F1" stroke-width="2.6" stroke-linecap="round"/><path d="M67 39 L79 43" stroke="#FBF8F1" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <g id="eyes">
+    <ellipse cx="47" cy="51" rx="5.8" ry="6.2" fill="#FBF8F1"/><ellipse cx="73" cy="51" rx="5.8" ry="6.2" fill="#FBF8F1"/><circle cx="49.5" cy="52" r="2.2" fill="#111827"/><circle cx="75.5" cy="52" r="2.2" fill="#111827"/>
+  </g>
+  <g id="mouth">
+    <path d="M51 64 Q55.5 60 60 64 T69 64" stroke="#FBF8F1" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <g id="sweat" opacity="1">
+    <path d="M91 34 C96 42 96 47 91 47 C86 47 86 42 91 34 Z" fill="#6EE7B7" stroke="#111827" stroke-width="1.5"/>
+    <circle cx="89.5" cy="42.5" r="1.2" fill="#FBF8F1" opacity="0.8"/>
+  </g>
+  <g id="crown" opacity="0">
+    <path d="M45 14 L49 3 L55 9 L60 1 L65 9 L71 3 L75 14 Z" fill="#F59E0B" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="60" cy="10" r="1.7" fill="#FBF8F1"/>
+  </g>
+</svg>

@@ -1,0 +1,52 @@
+.odd-wool-stage {
+  isolation: isolate;
+}
+
+.odd-wool-background {
+  object-fit: cover;
+  object-position: center bottom;
+  opacity: 0.34;
+}
+
+.odd-wool-stage::before {
+  position: absolute;
+  z-index: -9;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(18 21 28 / 0.25), rgb(18 21 28 / 0.72)),
+    radial-gradient(circle at 50% 0, rgb(16 185 129 / 0.1), transparent 48%);
+  content: "";
+}
+
+.odd-wool-card-art {
+  width: 3.5rem;
+  max-height: 4.75rem;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgb(0 0 0 / 0.28));
+}
+
+.odd-wool-reveal {
+  position: relative;
+  display: grid;
+  width: 6rem;
+  height: 5.75rem;
+  margin-inline: auto;
+  place-items: center;
+}
+
+.odd-wool-reveal-layer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220px;
+  max-width: none;
+  height: 140px;
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odd-wool-launch img {
+    transform: none !important;
+  }
+}

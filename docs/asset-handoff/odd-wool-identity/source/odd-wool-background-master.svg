@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 932" width="430" height="932" fill="none" role="img" aria-label="Midnight Flock background master">
+  <rect width="430" height="932" fill="#12151C"/>
+  <g id="moonlit-clouds" opacity="0.22">
+    <path d="M22 142 C22 128 38 122 50 129 C58 117 79 119 85 131 C96 131 103 140 100 150 H28 C23 150 20 146 22 142 Z" fill="#6EE7B7"/>
+    <path d="M326 170 C326 158 340 153 350 159 C357 148 376 150 381 161 C391 161 397 169 394 177 H331 C327 177 325 173 326 170 Z" fill="#6EE7B7"/>
+  </g>
+  <g id="moon-glow">
+    <circle cx="356" cy="96" r="46" fill="#10B981" opacity="0.06"/>
+    <path d="M372 72 A18 18 0 1 1 348 96 A14.5 14.5 0 1 0 372 72 Z" fill="#FBF8F1" opacity="0.18"/>
+  </g>
+  <g id="horizon-hills">
+    <path d="M0 788 Q120 742 238 776 Q340 806 430 762 L430 932 L0 932 Z" fill="#112620" opacity="0.48"/>
+    <path d="M0 826 Q150 792 290 830 Q368 852 430 818 L430 932 L0 932 Z" fill="#0E201B" opacity="0.58"/>
+  </g>
+  <g id="corner-fences" opacity="0.42" stroke="#065F46" stroke-width="2" fill="#243631">
+    <rect x="16" y="790" width="9" height="44" rx="2"/>
+    <rect x="44" y="798" width="9" height="40" rx="2"/>
+    <rect x="10" y="802" width="52" height="5" rx="2"/>
+    <rect x="10" y="818" width="52" height="5" rx="2"/>
+    <rect x="377" y="798" width="9" height="40" rx="2"/>
+    <rect x="405" y="790" width="9" height="44" rx="2"/>
+    <rect x="368" y="802" width="52" height="5" rx="2"/>
+    <rect x="368" y="818" width="52" height="5" rx="2"/>
+  </g>
+  <g id="ambient-seeds" opacity="0.40">
+    <circle cx="62" cy="240" r="2.2" fill="#F59E0B"/>
+    <circle cx="384" cy="288" r="1.8" fill="#6EE7B7"/>
+    <circle cx="34" cy="610" r="1.8" fill="#FBBF24"/>
+    <circle cx="394" cy="648" r="2.2" fill="#F59E0B"/>
+    <circle cx="215" cy="744" r="1.6" fill="#A7F3D0"/>
+  </g>
+</svg>

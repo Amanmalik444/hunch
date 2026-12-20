@@ -301,6 +301,7 @@ export function PressToRevealCard({
   onRelease,
   placement = "inline",
   soundHandled = false,
+  concealed,
 }: {
   children: ReactNode;
   label?: string;
@@ -309,6 +310,7 @@ export function PressToRevealCard({
   onRelease?: () => void;
   placement?: "inline" | "above";
   soundHandled?: boolean;
+  concealed?: ReactNode;
 }) {
   const [revealed, setRevealed] = useState(false);
   const pointer = useRef<number | null>(null);
@@ -388,7 +390,7 @@ export function PressToRevealCard({
         animate={revealed ? { y: -6, scale: 1.02 } : { y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 420, damping: 26 }}
       >
-        {revealed ? children : <span aria-hidden="true">◆</span>}
+        {revealed ? children : (concealed ?? <span aria-hidden="true">◆</span>)}
       </m.div>
     </div>
   );

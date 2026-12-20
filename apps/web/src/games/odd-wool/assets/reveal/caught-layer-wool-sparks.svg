@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140" fill="none" role="img" aria-label="Caught reveal wool sparks">
+  <g id="wool-sparks">
+    <rect x="25" y="48" width="9" height="9" rx="2" fill="#F59E0B" transform="rotate(32 29.5 52.5)"/>
+    <circle cx="52" cy="18" r="4" fill="#10B981"/>
+    <rect x="106" y="9" width="8" height="8" rx="1.8" fill="#FBF8F1" transform="rotate(45 110 13)"/>
+    <circle cx="168" cy="18" r="4" fill="#6EE7B7"/>
+    <rect x="186" y="48" width="9" height="9" rx="2" fill="#F59E0B" transform="rotate(-28 190.5 52.5)"/>
+    <circle cx="188" cy="92" r="3.6" fill="#FBBF24"/>
+    <circle cx="32" cy="92" r="3.6" fill="#FBBF24"/>
+  </g>
+</svg>

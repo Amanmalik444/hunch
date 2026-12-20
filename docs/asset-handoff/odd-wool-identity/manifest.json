@@ -1,0 +1,385 @@
+{
+  "identity": "The Midnight Flock",
+  "game": "Odd Wool (Hunch)",
+  "total_files": 42,
+  "assets": [
+    {
+      "path": "mockups/odd-wool-375x667-caught.png",
+      "type": "context-mockup-png",
+      "dimensions": "375x667",
+      "bytes": 54374,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-375x667-launch.png",
+      "type": "context-mockup-png",
+      "dimensions": "375x667",
+      "bytes": 98409,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-375x667-peek.png",
+      "type": "context-mockup-png",
+      "dimensions": "375x667",
+      "bytes": 63039,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-390x844-clues.png",
+      "type": "context-mockup-png",
+      "dimensions": "390x844",
+      "bytes": 47687,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-390x844-escaped.png",
+      "type": "context-mockup-png",
+      "dimensions": "390x844",
+      "bytes": 51992,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-390x844-launch.png",
+      "type": "context-mockup-png",
+      "dimensions": "390x844",
+      "bytes": 133688,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-390x844-reduced-motion.png",
+      "type": "context-mockup-png",
+      "dimensions": "390x844",
+      "bytes": 51500,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "mockups/odd-wool-390x844-vote.png",
+      "type": "context-mockup-png",
+      "dimensions": "390x844",
+      "bytes": 50888,
+      "status": "reference-only",
+      "integration_location": "Viewport validation mockup (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "motion/odd-wool-caught-storyboard.png",
+      "type": "storyboard-png",
+      "dimensions": "1034x356",
+      "bytes": 64214,
+      "status": "reference-only",
+      "integration_location": "Animation beat storyboard (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "motion/odd-wool-escaped-storyboard.png",
+      "type": "storyboard-png",
+      "dimensions": "1034x356",
+      "bytes": 56157,
+      "status": "reference-only",
+      "integration_location": "Animation beat storyboard (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "motion/odd-wool-identity-preview.gif",
+      "type": "preview-gif",
+      "dimensions": "240x460",
+      "bytes": 104312,
+      "status": "reference-only",
+      "integration_location": "Review tour GIF (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "motion/odd-wool-launch-storyboard.png",
+      "type": "storyboard-png",
+      "dimensions": "1034x356",
+      "bytes": 45292,
+      "status": "reference-only",
+      "integration_location": "Animation beat storyboard (do not ship)",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "motion/timing-table.md",
+      "type": "documentation",
+      "dimensions": "text",
+      "bytes": 4568,
+      "status": "reference-only",
+      "integration_location": "Developer handoff docs",
+      "reduced_motion_support": "n/a"
+    },
+    {
+      "path": "runtime-svg/background/moonlit-flock-background.svg",
+      "type": "background-svg",
+      "dimensions": "430x932",
+      "bytes": 1798,
+      "status": "runtime",
+      "integration_location": "OddWoolStage ambient backdrop (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/launch/odd-wool-launch-final.svg",
+      "type": "launch-svg",
+      "dimensions": "430x932",
+      "bytes": 7855,
+      "status": "runtime",
+      "integration_location": "Odd Wool launch splash / reduced-motion frame",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/launch/odd-wool-launch-idle.svg",
+      "type": "launch-svg",
+      "dimensions": "430x932",
+      "bytes": 7870,
+      "status": "runtime",
+      "integration_location": "Odd Wool launch splash / reduced-motion frame",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/launch/odd-wool-launch-reduced-motion.svg",
+      "type": "launch-svg",
+      "dimensions": "430x932",
+      "bytes": 7864,
+      "status": "runtime",
+      "integration_location": "Odd Wool launch splash / reduced-motion frame",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/lobby/odd-wool-lobby-tile.svg",
+      "type": "lobby-tile-svg",
+      "dimensions": "260x130",
+      "bytes": 4603,
+      "status": "runtime",
+      "integration_location": "Hub / Lobby game tile artwork (no baked text)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-caught.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2249,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-escaped.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2335,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-idle.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2348,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-listening.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2314,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-peeking.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2339,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-sweating.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2354,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-thinking.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2358,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/mascot/mascot-victory.svg",
+      "type": "mascot-svg",
+      "dimensions": "120x100",
+      "bytes": 2336,
+      "status": "runtime",
+      "integration_location": "OddWoolStage mascot / phase moods",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/reveal/caught-layer-resting-halo.svg",
+      "type": "reveal-layer-svg",
+      "dimensions": "220x140",
+      "bytes": 422,
+      "status": "runtime",
+      "integration_location": "OddWoolStage Round reveal effect layer (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/reveal/caught-layer-spotlight.svg",
+      "type": "reveal-layer-svg",
+      "dimensions": "220x140",
+      "bytes": 404,
+      "status": "runtime",
+      "integration_location": "OddWoolStage Round reveal effect layer (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/reveal/caught-layer-wool-sparks.svg",
+      "type": "reveal-layer-svg",
+      "dimensions": "220x140",
+      "bytes": 705,
+      "status": "runtime",
+      "integration_location": "OddWoolStage Round reveal effect layer (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/reveal/escaped-layer-burst.svg",
+      "type": "reveal-layer-svg",
+      "dimensions": "220x140",
+      "bytes": 640,
+      "status": "runtime",
+      "integration_location": "OddWoolStage Round reveal effect layer (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/reveal/escaped-layer-resting-badge.svg",
+      "type": "reveal-layer-svg",
+      "dimensions": "220x140",
+      "bytes": 501,
+      "status": "runtime",
+      "integration_location": "OddWoolStage Round reveal effect layer (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/reveal/escaped-layer-trail.svg",
+      "type": "reveal-layer-svg",
+      "dimensions": "220x140",
+      "bytes": 882,
+      "status": "runtime",
+      "integration_location": "OddWoolStage Round reveal effect layer (pointer-events: none)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/roles/card-back.svg",
+      "type": "role-card-svg",
+      "dimensions": "160x224",
+      "bytes": 3460,
+      "status": "runtime",
+      "integration_location": "PrivateCard / PressToRevealCard (privacy-safe role visuals)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/roles/role-black-sheep.svg",
+      "type": "role-card-svg",
+      "dimensions": "160x224",
+      "bytes": 3074,
+      "status": "runtime",
+      "integration_location": "PrivateCard / PressToRevealCard (privacy-safe role visuals)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/roles/role-close-words.svg",
+      "type": "role-card-svg",
+      "dimensions": "160x224",
+      "bytes": 1108,
+      "status": "runtime",
+      "integration_location": "PrivateCard / PressToRevealCard (privacy-safe role visuals)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "runtime-svg/roles/role-flock.svg",
+      "type": "role-card-svg",
+      "dimensions": "160x224",
+      "bytes": 1418,
+      "status": "runtime",
+      "integration_location": "PrivateCard / PressToRevealCard (privacy-safe role visuals)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "source/odd-wool-background-master.svg",
+      "type": "master-svg",
+      "dimensions": "430x932",
+      "bytes": 1850,
+      "status": "reference-master",
+      "integration_location": "Editable design master (do not ship)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "source/odd-wool-caught-master.svg",
+      "type": "master-svg",
+      "dimensions": "220x140",
+      "bytes": 3427,
+      "status": "reference-master",
+      "integration_location": "Editable design master (do not ship)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "source/odd-wool-escaped-master.svg",
+      "type": "master-svg",
+      "dimensions": "220x140",
+      "bytes": 3991,
+      "status": "reference-master",
+      "integration_location": "Editable design master (do not ship)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "source/odd-wool-launch-master.svg",
+      "type": "master-svg",
+      "dimensions": "430x932",
+      "bytes": 7856,
+      "status": "reference-master",
+      "integration_location": "Editable design master (do not ship)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "source/odd-wool-mascot-master.svg",
+      "type": "master-svg",
+      "dimensions": "600x356",
+      "bytes": 20566,
+      "status": "reference-master",
+      "integration_location": "Editable design master (do not ship)",
+      "reduced_motion_support": true
+    },
+    {
+      "path": "source/odd-wool-role-cards-master.svg",
+      "type": "master-svg",
+      "dimensions": "880x310",
+      "bytes": 13115,
+      "status": "reference-master",
+      "integration_location": "Editable design master (do not ship)",
+      "reduced_motion_support": true
+    }
+  ]
+}

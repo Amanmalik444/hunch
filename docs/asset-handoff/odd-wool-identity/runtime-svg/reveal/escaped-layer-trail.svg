@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140" fill="none" role="img" aria-label="Escaped reveal trail and fence">
+  <g id="escape-trail">
+    <path d="M28 96 Q84 114 148 76 Q172 62 194 42" stroke="#6EE7B7" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 6" stroke-opacity="0.72"/>
+    <path d="M36 86 Q90 100 146 66" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 7" stroke-opacity="0.55"/>
+    <g id="escape-fence" stroke="#10B981" stroke-width="1.6" fill="#243631" opacity="0.92">
+      <rect x="132" y="64" width="10" height="54" rx="2"/>
+      <rect x="164" y="60" width="10" height="58" rx="2"/>
+      <rect x="196" y="64" width="10" height="54" rx="2"/>
+      <rect x="122" y="76" width="90" height="6" rx="2"/>
+      <rect x="122" y="96" width="90" height="6" rx="2"/>
+    </g>
+  </g>
+</svg>

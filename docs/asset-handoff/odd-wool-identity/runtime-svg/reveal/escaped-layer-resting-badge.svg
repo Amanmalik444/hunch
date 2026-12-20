@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140" fill="none" role="img" aria-label="Escaped reveal resting badge">
+  <g id="escaped-resting-badge">
+    <ellipse cx="110" cy="70" rx="70" ry="44" stroke="#6EE7B7" stroke-width="2" stroke-opacity="0.42" stroke-dasharray="8 5"/>
+    <path d="M126 106 H198" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-opacity="0.5"/>
+    <circle cx="42" cy="42" r="3" fill="#F59E0B" opacity="0.65"/>
+  </g>
+</svg>

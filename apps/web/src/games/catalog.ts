@@ -4,6 +4,7 @@ import { meta as oddWoolMeta } from "@mwp/odd-wool/meta";
 import { lazy } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 import { OddWoolSettings } from "./odd-wool/OddWoolSettings.tsx";
+import oddWoolLobbyArt from "./odd-wool/assets/lobby/odd-wool-lobby-tile.svg?url";
 
 export interface GameStageProps {
   snapshot: RoomSnapshot;
@@ -24,6 +25,7 @@ export interface GameSettingsProps {
 
 export interface ClientGame {
   readonly meta: GameMeta;
+  readonly art?: string;
   /** Short numbered rules shown in the lobby. */
   readonly howTo: readonly string[];
   readonly Stage:
@@ -38,6 +40,7 @@ const OddWoolStage = lazy(() =>
 export const catalog: readonly ClientGame[] = [
   {
     meta: oddWoolMeta,
+    art: oddWoolLobbyArt,
     howTo: [
       "Hold your card privately to see your word or role.",
       "Take turns giving one spoken clue. No typing needed.",

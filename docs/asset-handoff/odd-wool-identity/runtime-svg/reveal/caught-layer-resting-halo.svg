@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140" fill="none" role="img" aria-label="Caught reveal resting halo">
+  <g id="resting-halo">
+    <ellipse cx="110" cy="70" rx="68" ry="44" stroke="#F59E0B" stroke-width="2" stroke-opacity="0.44" stroke-dasharray="6 6"/>
+    <ellipse cx="110" cy="70" rx="56" ry="36" stroke="#10B981" stroke-width="1.5" stroke-opacity="0.32"/>
+  </g>
+</svg>

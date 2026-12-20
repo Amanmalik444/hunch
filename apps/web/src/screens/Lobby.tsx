@@ -68,11 +68,20 @@ function GameCard({
   onSelect: (() => void) | null;
 }) {
   const { meta } = game;
-  const className = `grid w-[72%] shrink-0 snap-start content-start gap-1 rounded-2xl border-2 bg-panel p-3 text-left ${
+  const className = `relative isolate grid w-[72%] shrink-0 snap-start content-start gap-1 overflow-hidden rounded-2xl border-2 bg-panel p-3 text-left ${
     selected ? "border-ivory" : "border-transparent"
   }`;
   const body = (
-    <>
+    <span className="relative isolate grid gap-1">
+      {game.art && (
+        <img
+          src={game.art}
+          alt=""
+          aria-hidden="true"
+          data-testid="odd-wool-lobby-art"
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25"
+        />
+      )}
       <span className="flex items-center justify-between gap-2 text-lg font-bold">
         {meta.name}
         {selected && <CheckIcon size={18} weight="bold" aria-hidden="true" />}
@@ -81,7 +90,7 @@ function GameCard({
       <span className="text-xs">
         {meta.minPlayers}–{meta.maxPlayers} players · {meta.minutes[0]}–{meta.minutes[1]} min
       </span>
-    </>
+    </span>
   );
   if (!onSelect) {
     return (

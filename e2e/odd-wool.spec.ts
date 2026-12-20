@@ -115,6 +115,27 @@ async function finishVote(players: readonly Player[]): Promise<void> {
   }
 }
 
+async function finishWrongPick(players: readonly Player[]): Promise<void> {
+  const target = players.map(latest).find((projection) => projection?.view.me.role === "flock");
+  if (!target) throw new Error("A Flock target was missing");
+  const other = players.map(latest).find((projection) => projection?.selfId !== target.selfId);
+  if (!other) throw new Error("An alternate vote target was missing");
+  const names = new Map(
+    players.map((player, index) => [
+      latest(player)?.selfId ?? "",
+      index === 0 ? "Asha" : `Guest ${index}`,
+    ]),
+  );
+  for (const player of players) {
+    const selfId = latest(player)?.selfId;
+    if (!selfId) throw new Error("A player ID was missing");
+    const targetId = selfId === target.selfId ? other.selfId : target.selfId;
+    const targetName = names.get(targetId);
+    if (!targetName) throw new Error("A vote target name was missing");
+    await player.page.getByRole("button", { name: `Vote for ${targetName}` }).click();
+  }
+}
+
 for (const mode of ["grid", "close", "blind"] as const) {
   test(`five players finish a ${mode} round, reveal scores, and play again`, async ({
     browser,
@@ -151,6 +172,7 @@ for (const mode of ["grid", "close", "blind"] as const) {
       }
 
       await host.page.getByRole("button", { name: /Odd Wool/ }).click();
+      await expect(host.page.getByTestId("odd-wool-lobby-art")).toBeVisible();
       await host.page.getByRole("button", { name: "How to play · Settings" }).click();
       await host.page.getByLabel("Mode").selectOption(mode);
       await expect(host.page.getByLabel("Mode")).toHaveValue(mode);
@@ -210,6 +232,10 @@ for (const mode of ["grid", "close", "blind"] as const) {
         privatePeek = players.find((player) => latest(player)?.selfId === spyProjection.selfId);
         if (!privatePeek) throw new Error("Spy page was missing");
         await inspectCard(privatePeek);
+        await expect(privatePeek.page.getByTestId("odd-wool-role-card")).toHaveAttribute(
+          "data-role",
+          "unknown",
+        );
         await expect(
           privatePeek.page.getByText(spyProjection.view.me.word, { exact: true }),
         ).toBeVisible();
@@ -224,6 +250,10 @@ for (const mode of ["grid", "close", "blind"] as const) {
         expect(sheepProjection.view.me.word).toBeNull();
         expect(sheepProjection.view.me.secretIndex).toBeNull();
         await inspectCard(privatePeek);
+        await expect(privatePeek.page.getByTestId("odd-wool-role-card")).toHaveAttribute(
+          "data-role",
+          "sheep",
+        );
         await expect(privatePeek.page.getByText("Black Sheep", { exact: true })).toBeVisible();
         if (mode === "grid") {
           await expect(privatePeek.page.getByText(/Grid spot/)).toHaveCount(0);
@@ -343,7 +373,8 @@ for (const mode of ["grid", "close", "blind"] as const) {
         ),
       );
 
-      await finishVote(players);
+      if (mode === "grid") await finishWrongPick(players);
+      else await finishVote(players);
       await expect
         .poll(() =>
           players.every((player) => {
@@ -368,6 +399,11 @@ for (const mode of ["grid", "close", "blind"] as const) {
           expect(player.page.getByRole("heading", { name: "Round reveal" })).toBeVisible(),
         ),
       );
+      if (mode === "grid") {
+        await Promise.all(
+          players.map((player) => expect(player.page.getByTestId("escaped-reveal")).toBeVisible()),
+        );
+      }
       await expect(
         host.page.getByRole("list", { name: "Final scores", includeHidden: true }),
       ).toBeHidden();
@@ -539,11 +575,20 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
         }),
       )
       .toBe(true);
+    await host.page.emulateMedia({ reducedMotion: "no-preference" });
     await host.page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(host.page.getByTestId("odd-wool-launch")).toBeVisible();
     await waitForPeek(players);
+    await expect(host.page.getByTestId("odd-wool-launch")).toBeHidden();
     for (const player of players) {
       await expectNoOverflow(player.page);
       expect(await smallTargets(player.page)).toEqual([]);
+      await expect(player.page.getByTestId("odd-wool-background")).toBeVisible();
+      await expect(player.page.getByTestId("odd-wool-mascot")).toHaveAttribute(
+        "data-mood",
+        "peeking",
+      );
+      await expect(player.page.getByTestId("odd-wool-card-back")).toBeVisible();
       await player.page.getByRole("button", { name: "Hold to peek" }).click();
     }
     await Promise.all(
@@ -636,7 +681,9 @@ test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({
       await expect(
         player.page.getByRole("heading", { name: "The Flock caught the Black Sheep." }),
       ).toBeInViewport();
-      await expect(reveal.locator("svg")).toHaveCount(player === fullMotion ? 4 : 2);
+      await expect(reveal.locator("[data-reveal-layer]")).toHaveCount(
+        player === fullMotion ? 3 : 1,
+      );
       await expectNoOverflow(player.page);
       expect(await smallTargets(player.page)).toEqual([]);
     }
