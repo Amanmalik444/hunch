@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 import {
+  chooseFirstAvatarIfRequired,
+  closePlayer,
   createRoom,
   expectPlayers,
   joinByCode,
   newPlayer,
   open,
   recordFrames,
+  setName,
   storedTokens,
 } from "./helpers.ts";
 
@@ -111,5 +114,42 @@ test("a closed or unknown room says so", async ({ page }) => {
   await open(page, "/r/ZZZZ");
   await expect(page.getByRole("heading", { name: "This room has closed" })).toBeVisible();
   await page.getByRole("button", { name: "Back home" }).click();
+  await chooseFirstAvatarIfRequired(page);
+  await setName(page, "Asha");
   await expect(page.getByRole("button", { name: "Create a room" })).toBeVisible();
+});
+
+test("a fresh direct invite hides actions until identity is complete", async ({ browser }) => {
+  const host = await newPlayer(browser);
+  const guest = await newPlayer(browser);
+  try {
+    const code = await createRoom(host, "Asha");
+    await open(guest.page, `/r/${code}`);
+    await expect(guest.page.getByRole("button", { name: "Choose avatar" })).toBeVisible();
+    await expect(guest.page.getByRole("button", { name: "Join room" })).toHaveCount(0);
+    await expect(guest.page.getByRole("button", { name: "Back home" })).toHaveCount(0);
+    await chooseFirstAvatarIfRequired(guest.page);
+    await setName(guest.page, "Bilal");
+    await expect(guest.page.getByRole("button", { name: "Join room" })).toBeVisible();
+    await expect(guest.page.getByRole("button", { name: "Back home" })).toBeVisible();
+  } finally {
+    await Promise.all([closePlayer(host), closePlayer(guest)]);
+  }
+});
+
+test("a retained active room offers a direct rejoin from home", async ({ browser }) => {
+  const host = await newPlayer(browser);
+  try {
+    const code = await createRoom(host, "Asha");
+    await host.page.goto("/");
+    const dialog = host.page.getByRole("dialog", { name: `Room ${code} is waiting for you` });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Asha is hosting with 1 player.");
+    await expect(dialog.getByRole("button", { name: "Not now" })).toBeVisible();
+    await dialog.getByRole("button", { name: `Rejoin ${code}` }).click();
+    await expect(host.page).toHaveURL(new RegExp(`/r/${code}$`));
+    await expectPlayers(host.page, 1);
+  } finally {
+    await closePlayer(host);
+  }
 });

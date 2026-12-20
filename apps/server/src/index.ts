@@ -39,6 +39,14 @@ export default {
       }
       return Response.json({ error: "codes_unavailable" }, { status: 503 });
     }
+    const statusCode = /^\/api\/rooms\/([^/]+)$/.exec(url.pathname)?.[1];
+    if (request.method === "GET" && statusCode !== undefined) {
+      if (!RoomCode.safeParse(statusCode).success)
+        return new Response("Not found", { status: 404 });
+      const room = await getServerByName(env.RoomServer, statusCode);
+      const status = await room.roomStatus();
+      return status ? Response.json(status) : new Response("Not found", { status: 404 });
+    }
     // Only valid room codes may address a Durable Object, and only over WebSocket.
     const room = ROOM_PATH.exec(url.pathname)?.[1];
     if (room !== undefined) {

@@ -2,7 +2,7 @@ import { isTerminalClose, RoomClient } from "./client.ts";
 import type { RoomClientState, SocketFactory } from "./client.ts";
 import { PartySocket } from "partysocket";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { seatStore } from "../lib/storage.ts";
+import { isAvatarConfirmed, loadProfile, seatStore } from "../lib/storage.ts";
 
 export const partySocketFactory: SocketFactory = (code, handlers) => {
   const socket = new PartySocket({
@@ -40,7 +40,17 @@ export const partySocketFactory: SocketFactory = (code, handlers) => {
 
 /** One room connection per mounted room screen; key the caller by room code. */
 export function useRoom(code: string): [RoomClientState, RoomClient] {
-  const [client] = useState(() => new RoomClient(code, partySocketFactory, seatStore));
+  const [client] = useState(() => {
+    const profile = loadProfile();
+    const confirmed = profile !== null && isAvatarConfirmed();
+    return new RoomClient(
+      code,
+      partySocketFactory,
+      seatStore,
+      confirmed,
+      confirmed ? profile : null,
+    );
+  });
   useEffect(() => {
     client.start();
     function foreground() {

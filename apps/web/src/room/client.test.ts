@@ -1,5 +1,5 @@
 import { CloseCode } from "@mwp/core";
-import type { RoomSnapshot } from "@mwp/core";
+import type { PlayerProfile, RoomSnapshot } from "@mwp/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HEARTBEAT_MS, LEAVE_TIMEOUT_MS, RESYNC_TIMEOUT_MS, RoomClient } from "./client.ts";
 import type { SeatCredentials, SeatStore, SocketHandlers } from "./client.ts";
@@ -81,7 +81,11 @@ function snapshot(selfId: string, revision = 1, noticeSeq?: number): RoomSnapsho
   };
 }
 
-function setup(stored?: SeatCredentials) {
+function setup(
+  stored?: SeatCredentials,
+  reclaimAllowed = true,
+  confirmedProfile: PlayerProfile | null = null,
+) {
   const store = new MemoryStore();
   if (stored) store.save("ABCD", stored);
   const sockets: FakeSocket[] = [];
@@ -93,6 +97,8 @@ function setup(stored?: SeatCredentials) {
       return socket;
     },
     store,
+    reclaimAllowed,
+    confirmedProfile,
   );
   client.start();
   const socket = sockets[0];
@@ -151,6 +157,33 @@ describe("RoomClient seats", () => {
     expect(socket.types().filter((type) => type === "RECLAIM_SEAT")).toHaveLength(2);
     // Same page, later attempt: the server can tell a late claim from the old socket apart.
     expect(socket.last().tab).toEqual({ ...(first.tab as object), attempt: 2 });
+  });
+
+  it("waits for identity confirmation before reclaiming a stored seat", () => {
+    const seat = seated();
+    const { client, socket } = setup(seat, false);
+    expect(client.getState().seat).toBe("needs_join");
+    socket.connect();
+    expect(socket.types()).toEqual(["PING"]);
+    client.join(profile);
+    expect(socket.types().at(-1)).toBe("RECLAIM_SEAT");
+    expect(socket.last()).toMatchObject({
+      playerId: seat.playerId,
+      sessionToken: seat.sessionToken,
+    });
+    socket.receive(snapshot(seat.playerId));
+    expect(socket.types().at(-1)).toBe("UPDATE_PROFILE");
+    expect(socket.last()).toEqual({ type: "UPDATE_PROFILE", profile });
+  });
+
+  it("refreshes an already-confirmed profile after automatic reclaim", () => {
+    const seat = seated();
+    const { socket } = setup(seat, true, profile);
+    socket.connect();
+    expect(socket.types().at(-1)).toBe("RECLAIM_SEAT");
+    socket.receive(snapshot(seat.playerId));
+    expect(socket.types().at(-1)).toBe("UPDATE_PROFILE");
+    expect(socket.last()).toEqual({ type: "UPDATE_PROFILE", profile });
   });
 
   it("forgets a seat the server no longer knows", () => {

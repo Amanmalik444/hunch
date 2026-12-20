@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SeatCredentials, SeatStore } from "../room/client.ts";
 
 const PROFILE_KEY = "mwp:profile";
+const AVATAR_CONFIRMED_KEY = "mwp:avatar-confirmed";
 const SEAT_PREFIX = "mwp:seat:";
 const SEAT_TTL_MS = 7 * 24 * 60 * 60_000;
 
@@ -43,8 +44,43 @@ export function loadProfile(): PlayerProfile | null {
   return parsed.success ? parsed.data : null;
 }
 
+export function isAvatarConfirmed(): boolean {
+  try {
+    return localStorage.getItem(AVATAR_CONFIRMED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function confirmAvatar(): void {
+  try {
+    localStorage.setItem(AVATAR_CONFIRMED_KEY, "true");
+  } catch (error) {
+    console.warn("Could not save avatar confirmation", error);
+  }
+}
+
 export function saveProfile(profile: PlayerProfile): void {
   write(PROFILE_KEY, profile);
+}
+
+export function recentRoomCodes(limit = 3): string[] {
+  const recent: { code: string; savedAt: number }[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(SEAT_PREFIX)) continue;
+      const parsed = StoredSeat.safeParse(read(key));
+      if (!parsed.success || !parsed.data.joined) continue;
+      recent.push({ code: key.slice(SEAT_PREFIX.length), savedAt: parsed.data.savedAt });
+    }
+  } catch (error) {
+    console.warn("Could not read saved rooms", error);
+  }
+  return recent
+    .sort((a, b) => b.savedAt - a.savedAt)
+    .slice(0, limit)
+    .map(({ code }) => code);
 }
 
 /** Per-room seat credentials, so a token from one room is useless in another. */

@@ -16,7 +16,7 @@ import type { GameRegistry, RegisteredGame } from "./registry.ts";
 
 export const ROOM_VERSION = 2;
 export const HOST_GRACE_MS = 45_000;
-export const EMPTY_ROOM_TTL_MS = 2 * 60 * 60_000;
+export const EMPTY_ROOM_TTL_MS = 30 * 60_000;
 export const INACTIVE_ROOM_TTL_MS = 6 * 60 * 60_000;
 const MAX_DEADLINE_STEPS = 16;
 

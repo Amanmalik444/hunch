@@ -90,6 +90,7 @@ export class RoomClient {
   private generation = 0;
   private seat: SeatCredentials | null;
   private profile: PlayerProfile | null = null;
+  private profileDirty = false;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private watchdog: ReturnType<typeof setTimeout> | undefined;
   private leaveTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -106,13 +107,17 @@ export class RoomClient {
     readonly code: string,
     private readonly connect: SocketFactory,
     private readonly store: SeatStore,
+    private reclaimAllowed = true,
+    confirmedProfile: PlayerProfile | null = null,
   ) {
     this.seat = store.load(code);
+    this.profile = confirmedProfile;
+    this.profileDirty = reclaimAllowed && confirmedProfile !== null && this.seat?.joined === true;
     this.state = {
       status: "connecting",
       ended: null,
       leaving: false,
-      seat: this.seat?.joined ? "joining" : "needs_join",
+      seat: this.seat?.joined && this.reclaimAllowed ? "joining" : "needs_join",
       snapshot: null,
       clockOffsetMs: 0,
       error: null,
@@ -162,7 +167,9 @@ export class RoomClient {
 
   /** Claims a new seat with this profile, or refreshes the profile on an existing one. */
   join(profile: PlayerProfile): void {
+    this.reclaimAllowed = true;
     this.profile = profile;
+    this.profileDirty = this.seat?.joined === true;
     this.seat ??= {
       playerId: crypto.randomUUID(),
       sessionToken: crypto.randomUUID(),
@@ -230,7 +237,7 @@ export class RoomClient {
     const seat = this.seat;
     if (!seat || !this.socket?.isOpen() || this.state.leaving) return;
     const tab: TabAttempt = { id: this.tabId, attempt: Math.max(this.opens, 1) };
-    if (seat.joined) {
+    if (seat.joined && this.reclaimAllowed) {
       this.send({
         type: "RECLAIM_SEAT",
         playerId: seat.playerId,
@@ -308,6 +315,10 @@ export class RoomClient {
     if (!seat.joined) {
       this.seat = { ...seat, joined: true };
       this.store.save(this.code, this.seat);
+    }
+    if (this.profileDirty && this.profile) {
+      this.profileDirty = false;
+      this.send({ type: "UPDATE_PROFILE", profile: this.profile });
     }
     const previous = this.state.snapshot;
     const notice = snapshot.notice;

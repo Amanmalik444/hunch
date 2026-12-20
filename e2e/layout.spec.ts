@@ -33,7 +33,7 @@ test("interaction sounds play once and mute silences them", async ({ page }) => 
 
   await open(page);
   await resetSoundCount();
-  await page.getByRole("button", { name: "Change avatar" }).click();
+  await page.getByRole("button", { name: "Choose avatar" }).click();
   await expect.poll(soundCount).toBe(1);
   await page.getByRole("button", { name: "Avatar 3" }).click();
   await expect.poll(soundCount).toBe(2);
@@ -71,11 +71,32 @@ for (const viewport of sizes) {
       await open(page);
       await expectNoOverflow(page);
       expect(await smallTargets(page)).toEqual([]);
+      await expect(page.getByLabel("Got a room code?")).toHaveCount(0);
+      await expect(page.getByRole("list", { name: "Live and upcoming games" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Create a room" })).toHaveCount(0);
+      await setName(page, "Asha");
+      await expect(page.getByLabel("Got a room code?")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Choose avatar" })).toBeVisible();
+    });
+
+    test("legacy profiles do not bypass avatar confirmation", async ({ page }) => {
+      await open(page);
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "mwp:profile",
+          JSON.stringify({ nickname: "Asha", avatarSeed: "legacy-seed" }),
+        );
+        localStorage.removeItem("mwp:avatar-confirmed");
+      });
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Choose avatar" })).toBeVisible();
+      await expect(page.getByLabel("Got a room code?")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Create a room" })).toHaveCount(0);
     });
 
     test("players pick a ready-made portrait that carries into the room", async ({ page }) => {
       await open(page);
-      await page.getByRole("button", { name: "Change avatar" }).click();
+      await page.getByRole("button", { name: "Choose avatar" }).click();
       const sheet = page.getByRole("dialog", { name: "Pick your look" });
       await expect(sheet).toBeVisible();
       await sheet.getByRole("radio", { name: "Portraits" }).click();
@@ -90,6 +111,26 @@ for (const viewport of sizes) {
       await expect(sheet).toBeHidden();
 
       await setName(page, "Asha");
+      await expect(page.getByLabel("Got a room code?")).toBeVisible();
+      const codeField = page.getByLabel("Got a room code?");
+      const lineup = page.getByRole("list", { name: "Live and upcoming games" });
+      await expect(lineup.getByRole("listitem")).toHaveCount(9);
+      await expect(lineup.getByText("Live", { exact: true })).toHaveCount(2);
+      await expect(lineup.getByText("Coming", { exact: true })).toHaveCount(7);
+      const codeBox = await codeField.boundingBox();
+      const lineupBox = await lineup.boundingBox();
+      expect(codeBox?.y).toBeLessThan(lineupBox?.y ?? 0);
+      await expect(page.getByRole("button", { name: "Create a room" })).toBeInViewport();
+      await expectNoOverflow(page);
+      expect(await smallTargets(page)).toEqual([]);
+      const fixedCreate = await page.getByRole("button", { name: "Create a room" }).boundingBox();
+      await lineup.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect.poll(() => lineup.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      expect(await page.getByRole("button", { name: "Create a room" }).boundingBox()).toEqual(
+        fixedCreate,
+      );
       await page.getByRole("button", { name: "Create a room" }).click();
       await expectPlayers(page, 1);
       const avatar = page.locator("section[aria-labelledby='players-title'] img").first();

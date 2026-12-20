@@ -11,7 +11,7 @@ import type { ToastItem } from "../components/Toasts.tsx";
 import { findGame } from "../games/catalog.ts";
 import { consumeAutoJoin, navigate } from "../lib/router.ts";
 import { useScreenSound, useSound } from "../lib/sound.tsx";
-import { loadProfile, saveProfile } from "../lib/storage.ts";
+import { confirmAvatar, isAvatarConfirmed, loadProfile, saveProfile } from "../lib/storage.ts";
 import { describeError, describeNotice } from "../lib/text.ts";
 import type { RoomError } from "../room/client.ts";
 import { useRoom } from "../room/useRoom.ts";
@@ -56,39 +56,52 @@ function JoinCard({
   onJoin: (profile: PlayerProfile) => void;
 }) {
   const sound = useSound();
+  const [savedProfile] = useState(() => loadProfile());
   const [profile, setProfile] = useState<PlayerProfile>(
-    () => loadProfile() ?? { nickname: "", avatarSeed: crypto.randomUUID() },
+    () => savedProfile ?? { nickname: "", avatarSeed: crypto.randomUUID() },
+  );
+  const [avatarConfirmed, setAvatarConfirmed] = useState(
+    savedProfile !== null && isAvatarConfirmed(),
   );
   const parsed = PlayerProfile.safeParse(profile);
+  const identityReady = parsed.success && avatarConfirmed;
   return (
     <RoomFrame code={code}>
       <section className="grid gap-4 rounded-2xl border border-white/10 bg-panel p-4">
         <h1 className="text-center text-xl font-bold">Join the table</h1>
-        <ProfileFields profile={profile} onChange={setProfile} />
-      </section>
-      <div className="mt-auto grid gap-2">
-        <p role="alert" className="min-h-5 text-center text-sm text-alert-coral">
-          {error && describeError(error.reason, error.detail)}
-        </p>
-        <button
-          type="button"
-          data-sound-handled
-          className={button.primary}
-          disabled={!parsed.success}
-          onClick={() => {
-            if (!parsed.success) return;
-            sound.unlock();
-            void sound.play("tap");
-            saveProfile(parsed.data);
-            onJoin(parsed.data);
+        <ProfileFields
+          profile={profile}
+          onChange={setProfile}
+          avatarConfirmed={avatarConfirmed}
+          onAvatarConfirmed={() => {
+            confirmAvatar();
+            setAvatarConfirmed(true);
           }}
-        >
-          Join room
-        </button>
-        <button type="button" className={button.quiet} onClick={home}>
-          Back home
-        </button>
-      </div>
+        />
+      </section>
+      {identityReady && (
+        <div className="mt-auto grid gap-2">
+          <p role="alert" className="min-h-5 text-center text-sm text-alert-coral">
+            {error && describeError(error.reason, error.detail)}
+          </p>
+          <button
+            type="button"
+            data-sound-handled
+            className={button.primary}
+            onClick={() => {
+              sound.unlock();
+              void sound.play("tap");
+              saveProfile(parsed.data);
+              onJoin(parsed.data);
+            }}
+          >
+            Join room
+          </button>
+          <button type="button" className={button.quiet} onClick={home}>
+            Back home
+          </button>
+        </div>
+      )}
     </RoomFrame>
   );
 }
@@ -188,7 +201,7 @@ export function RoomScreen({ code, autoJoin }: { code: string; autoJoin: boolean
     )
       return;
     const profile = loadProfile();
-    if (!profile) return;
+    if (!profile || !isAvatarConfirmed()) return;
     autoJoined.current = true;
     consumeAutoJoin();
     client.join(profile);

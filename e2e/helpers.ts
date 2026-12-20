@@ -64,9 +64,17 @@ export async function setName(page: Page, name: string): Promise<void> {
   await page.getByLabel("Your name").fill(name);
 }
 
+export async function chooseFirstAvatarIfRequired(page: Page): Promise<void> {
+  const choose = page.getByRole("button", { name: "Choose avatar" });
+  if ((await choose.count()) === 0) return;
+  await choose.click();
+  await page.getByRole("button", { name: "Avatar 1", exact: true }).click();
+}
+
 export async function createRoom(player: Player, name: string): Promise<string> {
   const { page } = player;
   await open(page);
+  await chooseFirstAvatarIfRequired(page);
   await setName(page, name);
   await page.getByRole("button", { name: "Create a room" }).click();
   await expect(page).toHaveURL(/\/r\/[A-Z]{4}$/);
@@ -77,6 +85,7 @@ export async function createRoom(player: Player, name: string): Promise<string> 
 export async function joinByCode(player: Player, name: string, code: string): Promise<void> {
   const { page } = player;
   await open(page);
+  await chooseFirstAvatarIfRequired(page);
   await setName(page, name);
   await page.getByLabel("Got a room code?").fill(code);
   await page.getByRole("button", { name: "Join", exact: true }).click();

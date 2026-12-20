@@ -40,6 +40,20 @@ describe("worker routes", () => {
     expect((await exports.default.fetch(`${ORIGIN}/api/rooms`)).status).toBe(404);
   });
 
+  it("returns a safe public status for a known room code", async () => {
+    const host = session("Asha");
+    const code = await createRoom(host);
+    const response = await exports.default.fetch(`${ORIGIN}/api/rooms/${code}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      code,
+      hostName: "Asha",
+      playerCount: 1,
+      connectedCount: 0,
+    });
+    expect((await exports.default.fetch(`${ORIGIN}/api/rooms/ZZZZ`)).status).toBe(404);
+  });
+
   it("routes only valid room codes, and only as WebSocket upgrades", async () => {
     const upgrade = { headers: { Upgrade: "websocket" } };
     for (const path of [

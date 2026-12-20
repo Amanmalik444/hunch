@@ -72,6 +72,18 @@ export class RoomServer extends Server<Env> {
     return true;
   }
 
+  roomStatus() {
+    const room = this.load();
+    if (!room) return null;
+    const host = room.seats.find((seat) => seat.playerId === room.hostId);
+    return {
+      code: room.code,
+      hostName: host?.nickname ?? null,
+      playerCount: room.seats.length,
+      connectedCount: room.seats.filter((seat) => seat.socketId !== null).length,
+    };
+  }
+
   override onConnect(conn: Connection): Promise<void> | undefined {
     const room = this.load();
     if (!room) {
