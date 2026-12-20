@@ -42,7 +42,7 @@ export interface OddWoolState {
   readonly clueMs: number;
   readonly voteMs: number;
   readonly deck: Deck;
-  /** Content already played this game, so rounds do not repeat a topic or pair. */
+  /** Recent content keys in the room, so rounds and replays avoid the same topic or pair. */
   readonly used: readonly string[];
   /** Private recent Black Sheep selections, including the current round. */
   readonly roleHistory: readonly (readonly string[])[];
@@ -73,7 +73,12 @@ export interface OddWoolState {
 
 const CUSTOM_TOPIC = "Inside jokes";
 const ROLE_HISTORY_ROUNDS = 10;
+const CONTENT_HISTORY_ROUNDS = 24;
 const roleHistorySchema = z.array(z.array(z.uuid()).min(1).max(2)).max(ROLE_HISTORY_ROUNDS);
+const gameHistorySchema = z.object({
+  roleHistory: roleHistorySchema.default([]),
+  used: z.array(z.string()).max(CONTENT_HISTORY_ROUNDS).default([]),
+});
 const lower = (word: string) => word.toLowerCase();
 
 function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
@@ -101,6 +106,14 @@ function fresh<T>(
 ): readonly T[] {
   const unused = items.filter((item) => !used.has(key(item)));
   return unused.length > 0 ? unused : items;
+}
+
+function parseGameHistory(history: unknown) {
+  if (history === undefined) return { roleHistory: [], used: [] };
+  if (Array.isArray(history)) {
+    return { roleHistory: roleHistorySchema.parse(history), used: [] };
+  }
+  return gameHistorySchema.parse(history);
 }
 
 /** Up to `count` distinct words from `pool`, skipping `exclude` case-insensitively. */
@@ -236,7 +249,7 @@ function startRound(state: OddWoolState, round: number, ctx: GameContext): OddWo
   const start = ids.indexOf(starter);
   return {
     ...state,
-    used: [...state.used, content.key],
+    used: [...state.used, content.key].slice(-CONTENT_HISTORY_ROUNDS),
     roleHistory: [...state.roleHistory, selected].slice(-ROLE_HISTORY_ROUNDS),
     round,
     phase: "peek",
@@ -565,6 +578,7 @@ function initGame(
   ctx: GameContext,
   history?: unknown,
 ): OddWoolState {
+  const historyData = parseGameHistory(history);
   const deck: Deck =
     config.pack === "custom"
       ? { kind: "custom", ...parseCustomPack(config.custom) }
@@ -576,8 +590,8 @@ function initGame(
     clueMs: config.clueSeconds * 1000,
     voteMs: config.voteSeconds * 1000,
     deck,
-    used: [],
-    roleHistory: history === undefined ? [] : roleHistorySchema.parse(history),
+    used: historyData.used,
+    roleHistory: historyData.roleHistory,
     players: players.map((player) => ({ id: player.playerId, score: 0 })),
     round: 0,
     phase: "peek",
@@ -624,7 +638,10 @@ export const oddWool: GameModule<OddWoolState, OddWoolAction, OddWoolConfig, Odd
   startError: configError,
   publicConfig,
   initGame,
-  exportHistory: (state) => state.roleHistory,
+  exportHistory: (state) => ({
+    roleHistory: state.roleHistory,
+    used: state.used.slice(-CONTENT_HISTORY_ROUNDS),
+  }),
   applyAction,
   projectStateForPlayer,
   isGameOver,

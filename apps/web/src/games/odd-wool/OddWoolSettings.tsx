@@ -10,6 +10,7 @@ import {
   configError,
   configSchema,
   parseCustomPack,
+  publicConfigSchema,
 } from "@mwp/odd-wool/protocol";
 import { CATEGORY_IDS, CATEGORY_LABELS } from "@mwp/odd-wool/meta";
 import type { OddWoolConfig } from "@mwp/odd-wool/protocol";
@@ -19,7 +20,7 @@ const chip = "min-h-touch rounded-xl border px-3 text-sm font-semibold";
 
 export function OddWoolSettings({ config, isHost, playerCount, update }: GameSettingsProps) {
   const [customDraft, setCustomDraft] = useState<{ base: string; value: string } | null>(null);
-  const parsed = configSchema.safeParse(config);
+  const parsed = publicConfigSchema.safeParse(config);
   if (!parsed.success) {
     return <p role="alert">Settings need an update. Close this panel and reopen it.</p>;
   }
@@ -27,11 +28,13 @@ export function OddWoolSettings({ config, isHost, playerCount, update }: GameSet
   const custom = customDraft?.base === current.custom ? customDraft.value : current.custom;
   const editable = isHost;
   const pack = parseCustomPack(custom);
-  const invalid = configError(playerCount, { ...current, custom });
+  const summary = current.customSummary ?? { words: pack.words.length, pairs: pack.pairs.length };
+  const validationConfig = isHost ? { ...current, custom } : null;
+  const invalid = validationConfig ? configError(playerCount, validationConfig) : null;
   const disabled = !editable;
 
   function change<K extends keyof OddWoolConfig>(key: K, value: OddWoolConfig[K]) {
-    update({ ...current, [key]: value });
+    update({ ...configSchema.parse(current), [key]: value });
   }
 
   return (
@@ -98,7 +101,9 @@ export function OddWoolSettings({ config, isHost, playerCount, update }: GameSet
                 <button
                   key={category}
                   type="button"
-                  className={`${chip} ${selected ? "border-wool-gold bg-panel" : "border-muted bg-felt"}`}
+                  className={`${chip} min-w-0 whitespace-normal text-center leading-tight ${
+                    selected ? "border-wool-gold bg-panel" : "border-muted bg-felt"
+                  }`}
                   aria-pressed={selected}
                   onClick={() => {
                     if (selected && current.categories.length === 1) return;
@@ -130,12 +135,12 @@ export function OddWoolSettings({ config, isHost, playerCount, update }: GameSet
             onChange={(event) => {
               const value = event.currentTarget.value;
               setCustomDraft({ base: current.custom, value });
-              update({ ...current, custom: value });
+              update({ ...configSchema.parse(current), custom: value });
             }}
             placeholder={"Chai / Coffee\nAuto / Metro\nMomos, Golgappe, Chaat"}
           />
           <p className="text-xs text-muted" aria-live="polite">
-            {pack.words.length} words · {pack.pairs.length} close pairs · {custom.length}/4000
+            {summary.words} words · {summary.pairs} close pairs · {custom.length}/4000
           </p>
         </div>
       )}
@@ -209,7 +214,7 @@ export function OddWoolSettings({ config, isHost, playerCount, update }: GameSet
       )}
       {!editable && current.pack === "custom" && (
         <p className="text-sm text-muted">
-          The host’s custom pack has {pack.words.length} words and {pack.pairs.length} close pairs.
+          The host’s custom pack has {summary.words} words and {summary.pairs} close pairs.
         </p>
       )}
     </section>

@@ -387,6 +387,128 @@ for (const mode of ["grid", "close", "blind"] as const) {
   });
 }
 
+test("guests see custom-pack counts without receiving the host's words", async ({ browser }) => {
+  const host = await newPlayer(browser);
+  const guest = await newPlayer(browser);
+  try {
+    const code = await createRoom(host, "Asha");
+    await joinByCode(guest, "Bilal", code);
+    await host.page.getByRole("button", { name: /Odd Wool/ }).click();
+    await host.page.getByRole("button", { name: "How to play · Settings" }).click();
+    await host.page.getByLabel("Mode").selectOption("close");
+    await host.page.getByLabel("Word pack").selectOption("custom");
+    await host.page
+      .getByLabel("Paste words, one line per pair or comma-separated list")
+      .fill("Chai / Filter Coffee\nMomos, Golgappe, Samosa, Jalebi, Kulfi, Rajma");
+    await expect(host.page.getByText("8 words · 1 close pairs", { exact: false })).toBeVisible();
+
+    await guest.page.getByRole("button", { name: "How to play", exact: true }).click();
+    await expect(guest.page.getByText("8 words · 1 close pairs", { exact: false })).toBeVisible();
+    await expect(
+      guest.page.getByLabel("Paste words, one line per pair or comma-separated list"),
+    ).toHaveValue("");
+    await expect(guest.page.getByRole("alert")).toHaveCount(0);
+    await expect(guest.page.locator("body")).not.toContainText("Filter Coffee");
+  } finally {
+    await Promise.all([closePlayer(host), closePlayer(guest)]);
+  }
+});
+
+test("the 12-pack selector stays usable and starts a Campus round at mobile sizes", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const viewports = [
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+  ];
+  const categories = [
+    "Bollywood",
+    "Music & Mehfil",
+    "Campus & JMI '23",
+    "Delhi to Patna",
+    "Street Food",
+    "Shaadi Season",
+    "Desi Life",
+    "Code, Fly & MBA",
+    "Office Life",
+    "Cities & Travel",
+    "Cricket",
+    "Pop Culture & Tech",
+  ];
+  const campusTopics = [
+    "JMI Landmarks",
+    "Class of 2023",
+    "College Survival",
+    "PG & Flat Life",
+    "Campus Adda",
+    "Delhi Metro Life",
+    "College Fest",
+    "Batch Group Chat",
+  ];
+
+  for (const viewport of viewports) {
+    const players: Player[] = [];
+    try {
+      for (let index = 0; index < 3; index++) {
+        const player = await newPlayer(browser);
+        await player.page.setViewportSize(viewport);
+        players.push(player);
+      }
+      const host = players[0];
+      const guest = players[1];
+      const third = players[2];
+      if (!host || !guest || !third) throw new Error("Three player pages are required");
+      const code = await createRoom(host, "Asha");
+      await joinByCode(guest, "Bilal", code);
+      await joinByCode(third, "Chitra", code);
+      await host.page.getByRole("button", { name: /Odd Wool/ }).click();
+      await host.page.getByRole("button", { name: "How to play · Settings" }).click();
+
+      const selector = host.page.getByRole("group", { name: "Categories" });
+      await expect(selector.getByRole("button")).toHaveCount(12);
+      for (const category of categories) {
+        const button = selector.getByRole("button", { name: category, exact: true });
+        await expect(button).toHaveAttribute("aria-pressed", "true");
+        if (category !== "Campus & JMI '23") {
+          await button.click();
+          await expect(button).toHaveAttribute("aria-pressed", "false");
+        }
+      }
+      const bounds = await selector.getByRole("button").evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { width, height } = button.getBoundingClientRect();
+          return { width, height };
+        }),
+      );
+      expect(bounds.every(({ width, height }) => width >= 48 && height >= 48)).toBe(true);
+      await expectNoOverflow(host.page);
+      await host.page.getByRole("button", { name: "Close odd wool" }).click();
+      await expect(host.page.getByRole("button", { name: "Start", exact: true })).toBeInViewport();
+      await expect
+        .poll(() =>
+          players.every((player) => {
+            const config = latestConfig(player);
+            return config?.categories.length === 1 && config.categories[0] === "campus";
+          }),
+        )
+        .toBe(true);
+
+      await host.page.getByRole("button", { name: "Start", exact: true }).click();
+      await waitForPeek(players);
+      for (const player of players) {
+        const view = latest(player)?.view;
+        expect(view?.grid).toHaveLength(16);
+        expect(campusTopics).toContain(view?.topic);
+        await expectNoOverflow(player.page);
+        expect(await smallTargets(player.page)).toEqual([]);
+      }
+    } finally {
+      await Promise.all(players.map(closePlayer));
+    }
+  }
+});
+
 test("the 375x667 game view stays scroll-contained and thumb-friendly", async ({ browser }) => {
   const players: Player[] = [];
   try {

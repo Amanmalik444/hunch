@@ -174,7 +174,57 @@ describe("Odd Wool setup", () => {
       expect(Object.values(state.imposters).sort()).toEqual(["sheep", "spy"]);
       history = oddWool.exportHistory?.(state);
     }
-    expect(history).toHaveLength(10);
+    if (
+      history === null ||
+      typeof history !== "object" ||
+      !("roleHistory" in history) ||
+      !Array.isArray(history.roleHistory) ||
+      !("used" in history) ||
+      !Array.isArray(history.used)
+    ) {
+      throw new Error("Game history was not exported");
+    }
+    expect(history.roleHistory).toHaveLength(10);
+  });
+
+  it("avoids recent content across room replays and accepts legacy room history", () => {
+    const players = roomPlayers(5);
+    const recent: string[] = [];
+    let history: unknown;
+    for (let replay = 0; replay < 20; replay++) {
+      const state = oddWool.initGame(
+        players,
+        defaultConfig(),
+        { nowMs: replay, rng: seededRng(31) },
+        history,
+      );
+      const key = state.used.at(-1);
+      expect(key).toBeDefined();
+      if (key !== undefined) {
+        expect(recent).not.toContain(key);
+        recent.push(key);
+      }
+      expect(state.used.length).toBeLessThanOrEqual(24);
+      history = oddWool.exportHistory?.(state);
+    }
+
+    const priorRoles = [[uuid(1)]];
+    const legacy = oddWool.initGame(
+      players,
+      defaultConfig(),
+      { nowMs: 0, rng: seededRng(31) },
+      priorRoles,
+    );
+    expect(legacy.roleHistory.slice(0, priorRoles.length)).toEqual(priorRoles);
+
+    const missingContentHistory = oddWool.initGame(
+      players,
+      defaultConfig(),
+      { nowMs: 0, rng: seededRng(31) },
+      { roleHistory: priorRoles },
+    );
+    expect(missingContentHistory.roleHistory.slice(0, priorRoles.length)).toEqual(priorRoles);
+    expect(missingContentHistory.used).toHaveLength(1);
   });
 
   it.each(MODES.flatMap((mode) => COUNTS.map((count) => [mode, count] as const)))(
@@ -655,6 +705,23 @@ describe("Odd Wool privacy", () => {
 
 describe("Odd Wool settings", () => {
   const registered = registerGame(oddWool);
+
+  it("accepts settings saved with the previous eight categories", () => {
+    const config = {
+      ...defaultConfig(),
+      categories: [
+        "bollywood",
+        "cricket",
+        "street_food",
+        "desi_life",
+        "travel",
+        "tech",
+        "office",
+        "shaadi",
+      ],
+    };
+    expect(registered.parseConfig(config)).toEqual({ ok: true, value: config });
+  });
 
   it("rejects bad settings with a readable reason", () => {
     const base = defaultConfig();

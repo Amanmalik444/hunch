@@ -11,24 +11,32 @@ export const meta = {
 
 export const CATEGORY_IDS = [
   "bollywood",
-  "cricket",
+  "music",
+  "campus",
+  "heartland",
   "street_food",
-  "desi_life",
-  "travel",
-  "tech",
-  "office",
   "shaadi",
+  "desi_life",
+  "careers",
+  "office",
+  "travel",
+  "cricket",
+  "tech",
 ] as const;
 
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 
 export const CATEGORY_LABELS: Readonly<Record<CategoryId, string>> = {
   bollywood: "Bollywood",
-  cricket: "Cricket",
+  music: "Music & Mehfil",
+  campus: "Campus & JMI '23",
+  heartland: "Delhi to Patna",
   street_food: "Street Food",
-  desi_life: "Desi Life",
-  travel: "Cities & Travel",
-  tech: "Pop Culture & Tech",
-  office: "Office Life",
   shaadi: "Shaadi Season",
+  desi_life: "Desi Life",
+  careers: "Code, Fly & MBA",
+  office: "Office Life",
+  travel: "Cities & Travel",
+  cricket: "Cricket",
+  tech: "Pop Culture & Tech",
 };
