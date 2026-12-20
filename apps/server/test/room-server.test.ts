@@ -130,7 +130,6 @@ describe("worker routes", () => {
     expect(Date.now() - sentAt).toBeLessThan(UNKNOWN_ROOM_CLOSE_MS);
 
     const silent = await connect("ZZZY");
-    expect(await runDurableObjectAlarm(stubFor("ZZZY"))).toBe(true);
     expect(await silent.closeCode()).toBe(CloseCode.roomGone);
     const stale = await connect(staleCode);
     expect(await stale.closeCode()).toBe(CloseCode.roomGone);

@@ -73,9 +73,12 @@ export class RoomServer extends Server<Env> {
     return true;
   }
 
-  roomStatus() {
+  async roomStatus() {
     const room = this.load();
-    if (!room) return null;
+    if (!room) {
+      await this.ctx.storage.deleteAll();
+      return null;
+    }
     const host = room.seats.find((seat) => seat.playerId === room.hostId);
     return {
       code: room.code,

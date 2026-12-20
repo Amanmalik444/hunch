@@ -62,6 +62,15 @@ function browserOriginAllowed(request: Request, url: URL): boolean {
   return origin === null || origin === url.origin;
 }
 
+function unknownRoomResponse(): Response {
+  const pair = new WebSocketPair();
+  const client = pair[0];
+  const server = pair[1];
+  server.accept();
+  server.close(4004, "room_not_found");
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -123,6 +132,8 @@ export default {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("Expected WebSocket", { status: 426 });
       }
+      const stub = await getServerByName(env.RoomServer, room);
+      if ((await stub.roomStatus()) === null) return unknownRoomResponse();
       return (
         (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 })
       );
