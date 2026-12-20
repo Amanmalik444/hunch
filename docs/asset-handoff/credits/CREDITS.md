@@ -1,4 +1,4 @@
-# Mobile Web Party — Asset Credits & License Notices
+# Hunch — Asset Credits & License Notices
 
 Date checked: 2026-12-19  
 Repository status: Unmodified app code (handoff assets live only under `docs/asset-handoff/`).

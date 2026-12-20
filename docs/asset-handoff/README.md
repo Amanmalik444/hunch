@@ -1,4 +1,4 @@
-# Mobile Web Party — Asset Research & Production Handoff (for Copilot)
+# Hunch — Asset Research & Production Handoff (for Copilot)
 
 Updated: 2026-12-19  
 Owner of integration/code: **Copilot (VS Code)**  

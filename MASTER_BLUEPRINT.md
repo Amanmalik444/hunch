@@ -1,8 +1,17 @@
-# MASTER_BLUEPRINT.md — Pocket Tabletop Multiplayer Game Hub
+# Hunch — Pocket Tabletop Multiplayer Game Hub
 
 > **SINGLE SOURCE OF TRUTH FOR GITHUB COPILOT & HUMAN MAINTAINERS**
 > Follow every rule, architecture constraint, design standard, and phase gate in this file strictly.
 > Track all progress directly in the checkboxes and Session Log inside this file.
+
+---
+
+## Project Name & Repository
+
+- The project is **Hunch**, formerly Mobile Web Party. The repository is [Amanmalik444/hunch](https://github.com/Amanmalik444/hunch).
+- The maintainer plans to move the local folder to `/Users/aman/Desktop/hunch` after closing VS Code; until then the existing folder remains in use.
+- The production Worker name, `RoomServer` Durable Object binding and existing `mobile-web-party` workers.dev URL are unchanged. Any production migration requires separate approval.
+- Internal `@mwp/*` package names remain unchanged. The existing share image still contains the former name.
 
 ---
 
@@ -572,3 +581,4 @@ Copilot runs the applicable checks and reviews every change against this list be
 - `2026-12-19` | `Phase 3 maintenance` | Completed: game-table home and invite join screens. Avatar sits at a felt table with a fanned card hand (tap to change), centered nameplate name field, Islamic Dessert wordmark, "Tonight's game" Odd Wool tile, four-tile room code entry, and a raised gold "Create a room" button. Card bob is `transform`-only and `motion-safe`. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (154), and Playwright (17) incl. home and join with no overflow and 48px targets at 375×667 and 390×844. | Next Step: five-player Close Words round on a real WhatsApp call; Phase 4 remains paused.
 - `2026-12-19` | `Phase 3 maintenance` | Completed: weighted Black Sheep selection using the last ten rounds, preserving private history across games in the same room while keeping repeats possible. New rooms start fresh. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (157), `pnpm build`, and Playwright (17). | Deployment: `e086ec21-9811-4e5b-985b-5e317e626f57`. Odd Wool state version bumped; existing active games reset on deployment.
 - `2026-12-20` | `Phase 3 maintenance` | Completed: one-shot clue-speaker shine with a static reduced-motion highlight, plus procedural turn, screen, and interaction sounds with mute support. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (157), `pnpm format:check`, `pnpm build`, and Playwright (18), including turn changes, reduced motion, and muted audio. | Deployment: `ba184c25-8e0a-481f-82fb-42db5829098e`; live health and updated client asset verified. | Notes: Real-phone audio during a WhatsApp call remains unverified.
+- `2026-12-20` | `Hunch rename` | Completed: renamed the GitHub repository to `Amanmalik444/hunch`, updated `origin` and safe local branding, retained `@mwp/*`, existing share art, and production Worker/DO names and route. | Tests: `pnpm typecheck`, `pnpm lint`, `pnpm test` (157), `pnpm format:check`, `pnpm build`, and Playwright (18); GitHub redirect and live health verified. | Next Step: close VS Code before the maintainer moves the local folder; see `docs/HANDOFF_STATE.md`. | Notes: Hunch metadata has not been deployed.
