@@ -426,7 +426,7 @@ describe("presence and cleanup", () => {
     expect(harness.view(1).players.map((player) => player.connected)).toEqual([true, false, false]);
   });
 
-  it("deletes the room two hours after the last player disconnects", () => {
+  it("deletes the room thirty minutes after the last player disconnects", () => {
     const harness = Harness.seated(2);
     harness.drop("s1");
     harness.drop("s2");

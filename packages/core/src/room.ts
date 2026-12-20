@@ -524,6 +524,16 @@ function step(room: RoomState, input: RoomInput, ctx: RoomContext, dropGame: boo
 }
 
 export function reduceRoom(room: RoomState, input: RoomInput, ctx: RoomContext): RoomResult {
+  if (isExpired(room, ctx.now)) {
+    return {
+      replies: [],
+      closes: [],
+      syncSelf: false,
+      fault: null,
+      room: null,
+      changed: true,
+    };
+  }
   const before = JSON.stringify(room);
   let reducer: RoomReducer;
   let fault: Error | null = null;

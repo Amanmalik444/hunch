@@ -17,6 +17,7 @@ import { registry } from "./games.ts";
 import { cryptoRng } from "./rng.ts";
 
 export const ROOM_KEY = "room";
+export const UNKNOWN_ROOM_KEY = "unknown-room";
 export const SWEEP_INTERVAL_MS = 60_000;
 export const HEARTBEAT_TIMEOUT_MS = 90_000;
 export const UNKNOWN_ROOM_CLOSE_MS = 1_000;
@@ -87,12 +88,9 @@ export class RoomServer extends Server<Env> {
   override onConnect(conn: Connection): Promise<void> | undefined {
     const room = this.load();
     if (!room) {
-      // A close sent before the client speaks can stall ~10 s behind the local Vite proxy.
-      // The client's first frame (always a PING) closes it in `run`; this catches silent sockets.
-      setTimeout(() => {
-        if (conn.readyState === WebSocket.OPEN) conn.close(CloseCode.roomGone, "room_not_found");
-      }, UNKNOWN_ROOM_CLOSE_MS);
-      return this.ctx.storage.deleteAll();
+      // The first frame closes quickly in `run`; an alarm catches silent hibernated sockets.
+      this.ctx.storage.kv.put(UNKNOWN_ROOM_KEY, Date.now() + UNKNOWN_ROOM_CLOSE_MS);
+      return this.scheduleUnknownRoom();
     }
     conn.setState({ sid: crypto.randomUUID(), at: Date.now() });
     return this.schedule(room, 1);
@@ -119,6 +117,13 @@ export class RoomServer extends Server<Env> {
   }
 
   override async onAlarm(): Promise<void> {
+    if (!this.load()) {
+      for (const conn of this.getConnections()) {
+        if (conn.readyState === WebSocket.OPEN) conn.close(CloseCode.roomGone, "room_not_found");
+      }
+      await this.ctx.storage.deleteAll();
+      return;
+    }
     const now = Date.now();
     for (const conn of this.getConnections()) {
       const state = SocketState.safeParse(conn.state);
@@ -142,8 +147,11 @@ export class RoomServer extends Server<Env> {
   private async run(input: RoomInput, conn?: Connection): Promise<void> {
     const room = this.load();
     if (!room) {
+      for (const socket of this.getConnections()) {
+        if (socket.readyState === WebSocket.OPEN)
+          socket.close(CloseCode.roomGone, "room_not_found");
+      }
       await this.ctx.storage.deleteAll();
-      conn?.close(CloseCode.roomGone, "room_not_found");
       return;
     }
     const now = Date.now();
@@ -204,5 +212,13 @@ export class RoomServer extends Server<Env> {
     const target = socketCount > 0 ? Math.min(roomAlarm, now + SWEEP_INTERVAL_MS) : roomAlarm;
     const current = await this.ctx.storage.getAlarm();
     if (current === null || target < current) await this.ctx.storage.setAlarm(target);
+  }
+
+  private async scheduleUnknownRoom(): Promise<void> {
+    const target = this.ctx.storage.kv.get<number>(UNKNOWN_ROOM_KEY) ?? Date.now();
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || target < current) {
+      await this.ctx.storage.setAlarm(target);
+    }
   }
 }

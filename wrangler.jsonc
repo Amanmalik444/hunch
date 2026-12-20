@@ -11,7 +11,13 @@
     "run_worker_first": ["/api/*", "/parties/*"],
   },
   "durable_objects": {
-    "bindings": [{ "name": "RoomServer", "class_name": "RoomServer" }],
+    "bindings": [
+      { "name": "RoomServer", "class_name": "RoomServer" },
+      { "name": "CreationLimiter", "class_name": "CreationLimiter" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomServer"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RoomServer"] },
+    { "tag": "v2", "new_sqlite_classes": ["CreationLimiter"] },
+  ],
 }

@@ -13,9 +13,54 @@ function randomCode(): string {
   return code;
 }
 
+export { CreationLimiter } from "./creation-limiter.ts";
 export { RoomServer } from "./room-server.ts";
 
 const ROOM_PATH = /^\/parties\/room-server\/([^/]+)$/;
+const MAX_CREATE_BODY_BYTES = 4_096;
+
+class RequestBodyTooLarge extends Error {}
+
+async function readLimitedText(request: Request): Promise<string> {
+  if (request.body === null) return "";
+  const reader = request.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  let read = await reader.read();
+  while (!read.done) {
+    length += read.value.byteLength;
+    if (length > MAX_CREATE_BODY_BYTES) {
+      await reader.cancel();
+      throw new RequestBodyTooLarge();
+    }
+    chunks.push(read.value);
+    read = await reader.read();
+  }
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
+
+async function ipFingerprint(request: Request, url: URL): Promise<string | null> {
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return null;
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip === null) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
+
+function browserOriginAllowed(request: Request, url: URL): boolean {
+  const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "cross-site") return false;
+  return origin === null || origin === url.origin;
+}
 
 export default {
   async fetch(request, env) {
@@ -24,10 +69,34 @@ export default {
       return Response.json({ ok: true, ts: Date.now() });
     }
     if (url.pathname === "/api/rooms" && request.method === "POST") {
+      if (!browserOriginAllowed(request, url)) {
+        return Response.json({ error: "invalid_origin" }, { status: 403 });
+      }
+      const announced = Number(request.headers.get("content-length"));
+      if (Number.isFinite(announced) && announced > MAX_CREATE_BODY_BYTES) {
+        return Response.json({ error: "payload_too_large" }, { status: 413 });
+      }
+      const fingerprint = await ipFingerprint(request, url);
+      if (fingerprint !== null) {
+        const limiter = env.CreationLimiter.get(env.CreationLimiter.idFromName(fingerprint));
+        const decision = await limiter.allow(Date.now());
+        if (!decision.allowed) {
+          return Response.json(
+            { error: "rate_limited" },
+            {
+              status: 429,
+              headers: { "Retry-After": String(Math.ceil(decision.retryAfterMs / 1000)) },
+            },
+          );
+        }
+      }
       let body: unknown;
       try {
-        body = await request.json();
-      } catch {
+        body = JSON.parse(await readLimitedText(request));
+      } catch (error) {
+        if (error instanceof RequestBodyTooLarge) {
+          return Response.json({ error: "payload_too_large" }, { status: 413 });
+        }
         return Response.json({ error: "invalid_profile" }, { status: 400 });
       }
       const parsed = RoomSession.safeParse(body);

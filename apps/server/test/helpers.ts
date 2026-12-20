@@ -25,7 +25,10 @@ export function session(nickname: string): RoomSession {
 export async function createRoom(creator: RoomSession): Promise<string> {
   const res = await exports.default.fetch(`${ORIGIN}/api/rooms`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "cf-connecting-ip": creator.playerId,
+    },
     body: JSON.stringify(creator),
   });
   expect(res.status).toBe(201);

@@ -40,6 +40,54 @@ describe("worker routes", () => {
     expect((await exports.default.fetch(`${ORIGIN}/api/rooms`)).status).toBe(404);
   });
 
+  it("rejects oversized and cross-origin room creation", async () => {
+    const creator = session("Asha");
+    const invalidOrigin = await exports.default.fetch(`${ORIGIN}/api/rooms`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://evil.example",
+        "cf-connecting-ip": crypto.randomUUID(),
+      },
+      body: JSON.stringify(creator),
+    });
+    expect(invalidOrigin.status).toBe(403);
+
+    const oversized = await exports.default.fetch(`${ORIGIN}/api/rooms`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "content-length": String(5_000),
+        "cf-connecting-ip": crypto.randomUUID(),
+      },
+      body: "x".repeat(5_000),
+    });
+    expect(oversized.status).toBe(413);
+  });
+
+  it("rate limits repeated room creation attempts from one IP", async () => {
+    const ip = crypto.randomUUID();
+    const responses = [];
+    for (let attempt = 0; attempt < 7; attempt++) {
+      const profile = session(`Host ${attempt}`);
+      responses.push(
+        await exports.default.fetch(`${ORIGIN}/api/rooms`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "cf-connecting-ip": ip,
+          },
+          body: JSON.stringify(profile),
+        }),
+      );
+    }
+    expect(responses.slice(0, 6).map((response) => response.status)).toEqual([
+      201, 201, 201, 201, 201, 201,
+    ]);
+    expect(responses[6]?.status).toBe(429);
+    expect(Number(responses[6]?.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
   it("returns a safe public status for a known room code", async () => {
     const host = session("Asha");
     const code = await createRoom(host);
@@ -82,6 +130,7 @@ describe("worker routes", () => {
     expect(Date.now() - sentAt).toBeLessThan(UNKNOWN_ROOM_CLOSE_MS);
 
     const silent = await connect("ZZZY");
+    expect(await runDurableObjectAlarm(stubFor("ZZZY"))).toBe(true);
     expect(await silent.closeCode()).toBe(CloseCode.roomGone);
     const stale = await connect(staleCode);
     expect(await stale.closeCode()).toBe(CloseCode.roomGone);
