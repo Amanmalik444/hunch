@@ -1,31 +1,58 @@
 # Hunch
 
-Hunch is a mobile-first party game hub for friends on a voice call. Odd Wool is the first playable game. See [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) for the architecture and progress, and [docs/HANDOFF_STATE.md](./docs/HANDOFF_STATE.md) for the current handoff.
+Mobile-first multiplayer party game hub for friends playing together on a voice call. No app install, no login wall: open a link, join a room, and play.
 
-## Repository and local setup
+**Live demo:** https://mobile-web-party.mercer-party.workers.dev
 
-- GitHub: [Amanmalik444/hunch](https://github.com/Amanmalik444/hunch).
-- The maintainer plans to rename the local folder to `/Users/aman/Desktop/hunch` after closing VS Code.
-- Use the Node version pinned in `.nvmrc` and pnpm 10+. Keep the host's default Node version unchanged:
+## Playable games
 
-  ```sh
-  node -v
-  source ~/.nvm/nvm.sh && nvm use
-  node -v && pnpm -v
-  pnpm install --frozen-lockfile
-  ```
+- **Odd Wool** (`packages/games/odd-wool`): social word-deduction game (imposter word hybrid)
+- **Hidden Mole** (`packages/games/hidden-mole`): 20-questions deduction with a hidden traitor
 
-- After moving the folder, pnpm's generated shims can retain the old absolute path. If an ordinary install does not refresh them, `pnpm install --force --frozen-lockfile` recreates dependencies and shims.
+## Why it is built this way
 
-## Production and naming
+- **Server-authoritative rooms on the edge:** Cloudflare Workers and Durable Objects (`partyserver`) manage each room's lifecycle, timers, and reconnects without running a traditional database server.
+- **Shared state and strict privacy:** game engines run as finite state machines inside workspace packages with Vitest privacy tests verifying secret roles and hidden words never leak to other players.
+- **Mobile-first voice-call UX:** designed for 375px to 430px portrait screens as a crisp card, timer, and voting stage while discussion happens over voice chat.
+- **End-to-end verification:** unit tests (Vitest), type checks, lint/format checks, and multi-player Playwright browser tests (`e2e/`).
 
-The existing production site remains at https://mobile-web-party.mercer-party.workers.dev. The Worker name, `RoomServer` Durable Object binding and storage, and live URL have not been renamed. Do not change them or deploy a production migration without separate approval.
+## Tech stack
 
-Internal packages still use `@mwp/*`. The existing share-card image still displays the old project name; changing its artwork and deploying the new metadata require separate approval.
+- **Frontend:** React 19, TypeScript 6, Vite 8, Tailwind CSS 4, Motion, Phosphor Icons, PartySocket
+- **Backend / Edge:** Cloudflare Workers, Durable Objects, PartyServer, Zod 4
+- **Monorepo & Quality:** pnpm workspaces, ESLint 10, Prettier, Vitest 5, Playwright
 
-## Checks
+## Repository layout
+
+```text
+apps/
+  web/         React SPA/PWA client
+  server/      Cloudflare Worker + Durable Object room server
+packages/
+  core/        Shared room protocols, types, and schemas
+  ui/          Mobile-first tabletop UI kit
+  games/
+    odd-wool/      Odd Wool game engine and state machine
+    hidden-mole/   Hidden Mole game engine and state machine
+e2e/           Playwright multi-player, room, and layout specs
+```
+
+## Local development
+
+Requires Node 24 (`.nvmrc`) and `pnpm` 10+.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+## Verification checks
 
 ```sh
 pnpm typecheck && pnpm lint && pnpm test && pnpm format:check && pnpm build
 pnpm exec playwright test
 ```
+
+## Architecture and roadmap
+
+See [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) for the full design, phase gates, and upcoming games.
