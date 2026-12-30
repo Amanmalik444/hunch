@@ -1,7 +1,7 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/hunch-hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/hunch-hero-light.svg">
-  <img alt="Hunch - Multiplayer party game hub" src="./assets/hunch-hero-dark.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/hunch-hero-dark.svg?v=2">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/hunch-hero-light.svg?v=2">
+  <img alt="Hunch - Multiplayer party game hub" src="./assets/hunch-hero-dark.svg?v=2" width="100%">
 </picture>
 
 <p align="center">
