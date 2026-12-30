@@ -1,8 +1,16 @@
-# Hunch
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/hunch-hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/hunch-hero-light.svg">
+  <img alt="Hunch - Multiplayer party game hub" src="./assets/hunch-hero-dark.svg" width="100%">
+</picture>
+
+<p align="center">
+  <a href="https://mobile-web-party.mercer-party.workers.dev"><b>Play Live Demo</b></a> &nbsp;&middot;&nbsp;
+  <a href="./MASTER_BLUEPRINT.md"><b>Architecture &amp; Blueprint</b></a> &nbsp;&middot;&nbsp;
+  <a href="./e2e"><b>Playwright E2E Suite</b></a>
+</p>
 
 Mobile-first multiplayer party game hub for friends playing together on a voice call. No app install, no login wall: open a link, join a room, and play.
-
-**Live demo:** https://mobile-web-party.mercer-party.workers.dev
 
 ## Playable games
 
